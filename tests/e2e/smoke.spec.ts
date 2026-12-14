@@ -36,19 +36,24 @@ test('check-in → workout → log flow', async ({ page }) => {
   await page.getByRole('button', { name: 'Finish & save' }).click();
   await expect(page.getByRole('heading', { name: /Session saved \(partial\)|Session complete/ })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Today' }).click();
-  await expect(page.getByText(/Partly done|Done ✓/)).toBeVisible();
+  await expect(page.getByText(/Partly done|Workout done/)).toBeVisible();
 
   // log food
-  await page.getByRole('link', { name: 'Log' }).click();
-  await page.getByRole('button', { name: '+ Add' }).first().click();
+  await page.getByRole('link', { name: 'Log food' }).click();
+  // quick logger opens; type a meal (offline parser)
+  await page.getByPlaceholder(/Or type/).fill('2 roti, 1 katori dal');
+  await page.getByRole('button', { name: 'Work it out' }).click();
+  await expect(page.getByText('Mixed dal')).toBeVisible();
+  await page.getByRole('button', { name: /^Add to / }).click();
+  await page.getByRole('button', { name: 'Search' }).first().click();
   await page.getByPlaceholder(/Search/).fill('chapati');
-  await page.getByRole('button', { name: /Chapati \/ roti/ }).click();
+  await page.getByRole('button', { name: /^Chapati \/ roti Breads/ }).click();
   await page.getByRole('button', { name: /^Add \d+ kcal$/ }).click();
-  await expect(page.getByText('Chapati / roti')).toBeVisible();
+  await expect(page.getByText('Chapati / roti').first()).toBeVisible();
 
   // weight
-  await page.getByRole('radio', { name: 'Weight & waist' }).click();
-  await page.getByPlaceholder('kg').fill('99.6');
+  await page.getByRole('button', { name: 'Weight & body' }).click();
+  await page.getByPlaceholder('kg', { exact: true }).fill('99.6');
   await page.getByRole('button', { name: 'Save' }).first().click();
   await expect(page.getByText('99.6 kg')).toBeVisible();
 
