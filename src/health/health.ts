@@ -10,7 +10,7 @@ import { addDaysKey, dayKey, startOfDayISO, todayKey } from '../lib/date';
 export const isNative = () => Capacitor.isNativePlatform();
 
 /** Only the Health Connect data FitOS actually reads (matches the permissions in AndroidManifest.xml). */
-export const HEALTH_READ: HealthDataType[] = ['steps', 'weight', 'workouts', 'calories'];
+export const HEALTH_READ: HealthDataType[] = ['steps', 'weight', 'workouts', 'calories', 'bodyFat', 'basalCalories', 'restingHeartRate'];
 
 /** Reject if a native call doesn't answer in time, so the UI never waits forever. */
 export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
@@ -59,18 +59,19 @@ export async function connectHealth(onStep: (msg: string) => void): Promise<stri
   onStep('Opening the Health Connect permission screen…');
   const st = await requestHealthAccess();
   if (!st.readAuthorized.length) {
-    return 'No access was granted. Tap "Open Health Connect permissions", choose FitOS, and turn on Steps, Weight, Exercise and Active calories burned. Then come back and tap Sync now.';
+    return 'No access was granted. Tap "Open Health Connect permissions", choose FitOS, and turn on Steps, Weight, Body fat, Basal metabolic rate, Resting heart rate, Exercise and Active calories burned. Then come back and tap Sync now.';
   }
   onStep('Syncing the last 30 days…');
   const r = await syncHealth();
   const denied = st.readDenied.length ? ` Not allowed yet: ${st.readDenied.join(', ')}.` : '';
-  return `Connected. Synced ${r.stepsDays} days of steps, ${r.weights} weights, ${r.workouts} exercise sessions.${denied}${r.errors.length ? ' ' + r.errors.join(' ') : ''}`;
+  return `Connected. Synced ${r.stepsDays} days of steps, ${r.weights} weights, ${r.workouts} exercise sessions, ${r.bodyComp} body-composition days.${denied}${r.errors.length ? ' ' + r.errors.join(' ') : ''}`;
 }
 
 export interface SyncResult {
   stepsDays: number;
   weights: number;
   workouts: number;
+  bodyComp: number;
   errors: string[];
 }
 
@@ -81,7 +82,7 @@ export async function syncHealth(days = 30): Promise<SyncResult> {
   const from = addDaysKey(today, -days);
   const startDate = startOfDayISO(from);
   const endDate = new Date().toISOString();
-  const res: SyncResult = { stepsDays: 0, weights: 0, workouts: 0, errors: [] };
+  const res: SyncResult = { stepsDays: 0, weights: 0, workouts: 0, bodyComp: 0, errors: [] };
 
   try {
     const { samples } = await withTimeout(H.queryAggregated({ dataType: 'steps', startDate, endDate, bucket: 'day', aggregation: 'sum' }), 30_000, 'Health Connect');
@@ -136,6 +137,32 @@ export async function syncHealth(days = 30): Promise<SyncResult> {
   } catch (e) {
     res.errors.push(`Active calories: ${String((e as Error)?.message ?? e)}`);
   }
+
+  // Galaxy Watch body composition (BIA) → Samsung Health → Health Connect: body fat %, BMR; plus resting heart rate.
+  const comp = new Map<string, { bodyFatPct?: number; bmrKcal?: number; restingHr?: number }>();
+  const readLatestPerDay = async (dataType: HealthDataType, field: 'bodyFatPct' | 'bmrKcal' | 'restingHr', label: string) => {
+    try {
+      const { samples } = await withTimeout(H.readSamples({ dataType, startDate, endDate, limit: 500, ascending: true }), 30_000, 'Health Connect');
+      for (const smp of samples) {
+        const date = dayKey(new Date(smp.startDate));
+        comp.set(date, { ...comp.get(date), [field]: Math.round(smp.value * 10) / 10 });
+      }
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      if (!/permission|not granted|denied/i.test(m)) res.errors.push(`${label}: ${m}`);
+    }
+  };
+  await readLatestPerDay('bodyFat', 'bodyFatPct', 'Body fat');
+  await readLatestPerDay('basalCalories', 'bmrKcal', 'BMR');
+  await readLatestPerDay('restingHeartRate', 'restingHr', 'Resting heart rate');
+  await db.transaction('rw', db.bodyComp, async () => {
+    for (const [date, v] of comp) {
+      const ex = await db.bodyComp.get(date);
+      if (ex?.source === 'manual') continue;
+      await db.bodyComp.put({ ...ex, ...v, date, source: 'healthconnect' });
+      res.bodyComp++;
+    }
+  });
 
   await db.settings.update('me', { lastHealthSyncAt: Date.now() });
   return res;

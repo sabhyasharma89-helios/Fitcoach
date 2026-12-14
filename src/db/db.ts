@@ -24,6 +24,50 @@ export interface Settings {
   missedCheckedThrough: DayKey | null;
   healthConnectEnabled: boolean;
   lastHealthSyncAt: number | null;
+  /** Google Gemini API key for photo/voice food logging (kept only on this device). */
+  aiKey?: string | null;
+  aiModel?: string | null;
+  reminders?: Reminders;
+  /** sweets rule: allowed only on this weekday (0 = Monday … 6 = Sunday), up to this many servings */
+  sweetsDay?: number;
+  sweetsCap?: number;
+  /** day the 1-kg fat bank started counting */
+  fatBankStart?: DayKey | null;
+}
+
+/** A quick at-home burst (squats, plank, jumping jacks…) logged from the home screen. */
+export interface MicroWorkout {
+  id?: number;
+  date: DayKey;
+  name: string;
+  minutes: number;
+  kcal: number;
+  at: number;
+}
+
+export interface Reminders {
+  enabled: boolean;
+  /** HH:mm per meal slot id; a reminder fires only if nothing is logged in that slot yet */
+  meals: Record<string, string>;
+  workout: string | null;
+  weighIn: string | null;
+}
+
+export const DEFAULT_REMINDERS: Reminders = {
+  enabled: true,
+  meals: { breakfast: '10:00', lunch: '14:30', snacks: '18:00', dinner: '21:30' },
+  workout: '18:30',
+  weighIn: '07:30',
+};
+
+/** Body composition from the Galaxy Watch (via Samsung Health › Health Connect) or typed in. */
+export interface BodyComp {
+  date: DayKey;
+  bodyFatPct?: number | null;
+  skeletalMuscleKg?: number | null;
+  bmrKcal?: number | null;
+  restingHr?: number | null;
+  source: 'manual' | 'healthconnect';
 }
 
 export interface WeightEntry {
@@ -41,7 +85,8 @@ export interface StepsEntry {
   count: number;
   source: 'manual' | 'healthconnect' | 'samsung-csv';
 }
-export type Meal = 'breakfast' | 'lunch' | 'snacks' | 'dinner';
+/** Meal slot id: 'breakfast' | 'midmorning' | 'lunch' | 'snacks' | 'dinner' | 'latenight' | 'extra-N' (as many as you like). */
+export type Meal = string;
 export interface Nutrients {
   kcal: number;
   protein: number;
@@ -60,6 +105,8 @@ export interface FoodLog extends Nutrients {
   amount: string;
   source: string;
   at: number;
+  /** sweets / sugary drink (for the Sunday-only sweets rule) */
+  sweet?: boolean;
 }
 export interface CustomFood {
   id: string;
@@ -110,6 +157,8 @@ export class FitDB extends Dexie {
   water!: EntityTable<WaterEntry, 'date'>;
   externalWorkouts!: EntityTable<ExternalWorkout, 'id'>;
   activeEnergy!: EntityTable<ActiveEnergy, 'date'>;
+  bodyComp!: EntityTable<BodyComp, 'date'>;
+  microWorkouts!: EntityTable<MicroWorkout, 'id'>;
 
   constructor(name = 'fitos') {
     super(name);
@@ -131,12 +180,34 @@ export class FitDB extends Dexie {
       externalWorkouts: 'id, date',
       activeEnergy: 'date',
     });
+    this.version(2)
+      .stores({ bodyComp: 'date', microWorkouts: '++id, date' })
+      .upgrade(async (tx) => {
+        await tx
+          .table('settings')
+          .toCollection()
+          .modify((s: Settings) => {
+            if (s.reminders === undefined) s.reminders = DEFAULT_REMINDERS;
+            if (s.aiKey === undefined) s.aiKey = null;
+            if (!s.fatBankStart) s.fatBankStart = todayIST();
+            // Dec 2026: training mostly at home for now — the gym can still be picked in the daily check-in.
+            if (s.schedule?.defaultLocation) s.schedule.defaultLocation = s.schedule.defaultLocation.map(() => 'home');
+          });
+        // Home plans no longer use a chair: the push and squat ladders each lost their chair step (index 1 / index 0).
+        await tx
+          .table('ladderState')
+          .toCollection()
+          .modify((l: { id: string; level: number }) => {
+            if (l.id === 'push' && l.level >= 1) l.level -= 1;
+            if (l.id === 'squat' && l.level >= 1) l.level -= 1;
+          });
+      });
   }
 }
 
 export const db = new FitDB();
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const TABLES = [
   'settings',
   'checkIns',
@@ -153,7 +224,13 @@ export const TABLES = [
   'water',
   'externalWorkouts',
   'activeEnergy',
+  'bodyComp',
+  'microWorkouts',
 ] as const;
+
+function todayIST(): DayKey {
+  return new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+}
 
 export function defaultSettings(today: DayKey): Settings {
   return {
@@ -173,6 +250,10 @@ export function defaultSettings(today: DayKey): Settings {
     missedCheckedThrough: null,
     healthConnectEnabled: false,
     lastHealthSyncAt: null,
+    aiKey: null,
+    aiModel: null,
+    reminders: DEFAULT_REMINDERS,
+    fatBankStart: today,
   };
 }
 

@@ -94,3 +94,16 @@ Each entry: what was decided, and why. Grouped by area.
 49. Lighthouse 12 on the production build: Performance 94, Accessibility 100, Best Practices 100. (Lighthouse 12 removed the PWA category; installability was checked directly: valid manifest with 192/512/maskable icons, service worker active, app and exercise images load with the network off.)
 50. Samsung menu paths in the README were checked against Samsung/Google support material as of November 2026. Samsung renames menus between One UI versions, so the README also gives the "search Settings" fallback.
 51. **Not verifiable here:** installing the APK on a real phone and seeing Samsung Health steps arrive. The APK is built by CI; that last step needs your phone.
+
+## Dec 2026 update — redesign, AI food logging, fat bank, reminders
+
+- **Look:** Cult.fit-inspired dark theme (near-black, pink→orange gradient, Plus Jakarta Sans bundled for offline use), floating “+” log button, hero workout card.
+- **Meals:** any number of meals a day. Six standard slots (breakfast, mid-morning, lunch, evening snack, dinner, late night) plus “+ Another meal”. `FoodLog.meal` is now a free string; old data (breakfast/lunch/snacks/dinner) maps unchanged.
+- **Quick log:** photo, voice or plain text. Offline, typed/spoken text is parsed against the sourced Indian food table (`src/food/parse.ts`). With the user’s own Google Gemini key (More › AI food logging, stored only on the phone), photos and voice notes are understood; Gemini is asked to pick items from the sourced table so most numbers stay IFCT/INDB-based, and anything else is labelled “AI estimate”. Model names are tried in order (`gemini-3.6-flash` first) and the key test picks one that exists.
+- **Voice:** Android app uses on-device Google speech recognition (`@capacitor-community/speech-recognition`, no key needed); Chrome uses the Web Speech API; otherwise a recorded voice note goes to Gemini.
+- **Fat bank (“1 kg at a time”):** 7,700 kcal ≈ 1 kg fat. Burn = Mifflin–St Jeor × 1.2 + movement (watch active kcal if present, else steps ≈ 0.05 kcal/step at 100 kg + workouts at net MET 4 + 5-minute bursts at Compendium METs, net of resting). Only days with ≥ 2 food items count; surplus days take kcal back. Shown as an estimate.
+- **Coach:** rule-based tips from the user’s own data (sweets rule — Sunday only, max 2 servings by default — protein, calories, steps, pending workout, weigh-in, trend, water, watch body fat, daily mobility) and “cut X cups a day” swap insights.
+- **Body composition:** Health Connect now also reads body fat, basal metabolic rate and resting heart rate (Galaxy Watch BIA via Samsung Health); BMI with Asian cut-offs. Manual entry too.
+- **Reminders:** Android — scheduled local notifications for the next 3 days, re-planned whenever something is logged (a logged meal cancels its reminder). Web — best effort via periodic background sync.
+- **Home workouts need nothing but a mat:** chair, towel and stair exercises were removed from home plans and swaps; the push ladder is wall → knee → full push-up, the squat ladder starts at bodyweight squats. Saved ladder levels were shifted in the v2 migration. Default training location set to home (gym still one tap away in the check-in).
+- **Health Connect hang fix** (branch `claude/new-session-mjo34s`, built as APK 1.0.5 but never merged) is now on main.

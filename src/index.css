@@ -2,19 +2,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Cult.fit-inspired: near-black canvas, bold type, warm pink→orange energy gradient. */
 @theme {
-  --color-bg: #0b0f14;
-  --color-surface: #121821;
-  --color-surface-2: #1a2230;
-  --color-line: #263142;
-  --color-ink: #e6edf3;
-  --color-muted: #8b98a9;
-  --color-accent: #34d399;
-  --color-accent-ink: #052e1f;
-  --color-warn: #fbbf24;
-  --color-bad: #f87171;
-  --color-partial: #60a5fa;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --color-bg: #08080a;
+  --color-surface: #141418;
+  --color-surface-2: #1e1e24;
+  --color-line: #2a2a32;
+  --color-ink: #ffffff;
+  --color-muted: #9c9ca8;
+  --color-accent: #ff3d6e;
+  --color-accent-2: #ff8a3d;
+  --color-accent-ink: #ffffff;
+  --color-good: #2ee59d;
+  --color-warn: #ffc542;
+  --color-bad: #ff5c5c;
+  --color-partial: #5b9dff;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html,
@@ -27,6 +30,7 @@ body {
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
+  letter-spacing: -0.01em;
 }
 input,
 select,
@@ -36,18 +40,48 @@ textarea {
 .num {
   font-variant-numeric: tabular-nums;
 }
+.grad {
+  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
+}
+.grad-text {
+  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-glow {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--color-accent-2) 30%, transparent), transparent 60%),
+    var(--color-surface);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent); }
+  100% { box-shadow: 0 0 0 22px transparent; }
+}
+.mic-live {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
 
 /* Light theme (dark is the default). Chosen in More › Appearance. */
 :root[data-theme='light'] {
-  --color-bg: #f6f8fa;
+  --color-bg: #f4f4f6;
   --color-surface: #ffffff;
-  --color-surface-2: #eef2f6;
-  --color-line: #d5dde6;
-  --color-ink: #0f172a;
-  --color-muted: #5b6878;
-  --color-accent: #059669;
+  --color-surface-2: #ececf0;
+  --color-line: #dcdce2;
+  --color-ink: #0c0c10;
+  --color-muted: #5f5f6b;
+  --color-accent: #e8285a;
+  --color-accent-2: #f2721c;
   --color-accent-ink: #ffffff;
-  --color-warn: #b45309;
-  --color-bad: #dc2626;
+  --color-good: #0f9f68;
+  --color-warn: #b7791f;
+  --color-bad: #d92d2d;
   --color-partial: #2563eb;
 }

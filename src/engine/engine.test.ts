@@ -226,9 +226,9 @@ describe('progression', () => {
   });
 
   it('the session uses the current ladder step', () => {
-    const s = generateSession(base({ checkIn: ci(MON, { location: 'home' }), ladderState: { push: { id: 'push', level: 2, updatedAt: MON } } }));
+    const s = generateSession(base({ checkIn: ci(MON, { location: 'home' }), ladderState: { push: { id: 'push', level: 1, updatedAt: MON } } }));
     expect(s.main[0].key).toBe('knee-push-up');
-    expect(s.main[0].note).toMatch(/step 3 of 4/);
+    expect(s.main[0].note).toMatch(/step 2 of 3/);
   });
 });
 

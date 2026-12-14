@@ -20,7 +20,6 @@ export const LADDER_DEFS: Ladder[] = [
     name: 'Push-up ladder',
     steps: [
       { exercise: 'wall-push-up', reps: [8, 12] },
-      { exercise: 'incline-push-up', reps: [8, 12] },
       { exercise: 'knee-push-up', reps: [8, 12] },
       { exercise: 'push-up', reps: [8, 12] },
     ],
@@ -29,7 +28,6 @@ export const LADDER_DEFS: Ladder[] = [
     id: 'squat',
     name: 'Squat ladder',
     steps: [
-      { exercise: 'chair-squat', reps: [8, 12] },
       { exercise: 'bodyweight-squat', reps: [8, 12] },
       { exercise: 'tempo-squat', reps: [8, 12] },
       { exercise: 'split-squat', reps: [8, 12] },
@@ -156,7 +154,7 @@ export const TEMPLATES: SessionTemplate[] = [
     focus: 'Chest, shoulders, triceps, core',
     slots: [
       { ladder: 'push', sets: 3, reps: [8, 12], restSec: R.homeCompound },
-      { exercise: 'towel-triceps', sets: 3, reps: [10, 15], restSec: R.homeIso },
+      { exercise: 'side-plank', sets: 3, reps: [15, 30], restSec: R.homeIso },
       { exercise: 'reverse-snow-angel', sets: 3, reps: [10, 15], restSec: R.homeIso },
       { ladder: 'core', sets: 3, reps: [8, 12], restSec: R.homeIso },
       { exercise: 'superman', sets: 2, reps: [10, 15], restSec: R.homeIso },
@@ -171,7 +169,7 @@ export const TEMPLATES: SessionTemplate[] = [
     slots: [
       { ladder: 'squat', sets: 3, reps: [8, 12], restSec: R.homeCompound },
       { ladder: 'bridge', sets: 3, reps: [8, 12], restSec: R.homeCompound },
-      { exercise: 'step-up', sets: 3, reps: [8, 12], restSec: R.homeCompound },
+      { exercise: 'glute-kickback', sets: 3, reps: [10, 15], restSec: R.homeIso },
       { exercise: 'standing-calf-raise-home', sets: 3, reps: [10, 15], restSec: R.homeIso },
       { ladder: 'core', sets: 3, reps: [8, 12], restSec: R.homeIso },
       { exercise: 'reverse-crunch', sets: 2, reps: [10, 15], restSec: R.homeIso },
@@ -187,9 +185,9 @@ export const TEMPLATES: SessionTemplate[] = [
     slots: [
       { ladder: 'squat', sets: 3, reps: [8, 12], restSec: 30 },
       { ladder: 'push', sets: 3, reps: [8, 12], restSec: 30 },
-      { exercise: 'towel-row', sets: 3, reps: [8, 12], restSec: 30 },
+      { exercise: 'reverse-snow-angel', sets: 3, reps: [10, 15], restSec: 30 },
       { ladder: 'bridge', sets: 3, reps: [8, 12], restSec: 30 },
-      { exercise: 'step-up', sets: 3, reps: [8, 12], restSec: 30 },
+      { exercise: 'glute-kickback', sets: 3, reps: [10, 15], restSec: 30 },
       { ladder: 'core', sets: 3, reps: [8, 12], restSec: 90 },
     ],
   },
@@ -200,7 +198,6 @@ export const TEMPLATES: SessionTemplate[] = [
     kind: 'strength',
     focus: 'Upper back, rear shoulders, posture',
     slots: [
-      { exercise: 'towel-row', sets: 3, reps: [8, 12], restSec: R.homeCompound },
       { exercise: 'reverse-snow-angel', sets: 3, reps: [10, 15], restSec: R.homeIso },
       { exercise: 'superman', sets: 3, reps: [10, 15], restSec: R.homeIso },
       { ladder: 'push', sets: 2, reps: [8, 12], restSec: R.homeCompound },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Settings } from '../db/db';
+import { db, DEFAULT_REMINDERS, type Settings } from '../db/db';
 import { exportBackup, importBackup, backupDue } from '../db/backup';
 import { ACTIVITY_LEVELS, ageFrom, calorieTarget, mifflinStJeor, activityFactor, proteinTarget, FIBRE_TARGET_G, type ActivityId } from '../engine/nutrition';
 import type { DayType, SlotMinutes } from '../engine/types';
@@ -12,6 +12,9 @@ import { FOOD_SOURCES } from '../food/foods';
 import { Button, Card, Field, H1, H2, Notice, Segmented, inputCls } from '../components/ui';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { connectHealth, isNative, openHealthSettings } from '../health/health';
+import { testKey } from '../ai/gemini';
+import { enableNotifications, rescheduleReminders } from '../notify/reminders';
+import { mealLabel } from '../lib/meals';
 
 export default function More() {
   const s = useLiveQuery(() => db.settings.get('me'), []);
@@ -23,6 +26,9 @@ export default function More() {
       <Targets s={s} />
       <Schedule s={s} />
       {isNative() ? <HealthConnect s={s} /> : <WebHealthNote />}
+      <AiSetup s={s} />
+      <RemindersCard s={s} />
+      <SweetsRule s={s} />
       <Appearance />
       <Backup s={s} />
       <About />
@@ -185,7 +191,7 @@ function HealthConnect({ s }: { s: Settings }) {
     <Card>
       <H2>Samsung Health · Health Connect</H2>
       <p className="mb-3 text-sm text-muted">
-        FitOS reads steps, weight, exercise sessions and active calories from Health Connect (where Samsung Health shares them). It never writes anything.
+        FitOS reads steps, weight, body fat and BMR (Galaxy Watch body-composition scans), resting heart rate, exercise sessions and active calories from Health Connect, where Samsung Health shares them. It never writes anything. If nothing arrives: Samsung Health › ⋮ › Settings › Health Connect — allow Samsung Health to share these.
         {s.lastHealthSyncAt && ` Last sync: ${new Date(s.lastHealthSyncAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`}
       </p>
       <div className="grid gap-2">
@@ -343,6 +349,155 @@ function About() {
         </li>
         <li>FitOS is general guidance, not medical advice. Check with your doctor before starting.</li>
       </ul>
+    </Card>
+  );
+}
+
+function AiSetup({ s }: { s: Settings }) {
+  const [key, setKey] = useState(s.aiKey ?? '');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card>
+      <H2>AI food logging (photo & voice)</H2>
+      <p className="mb-3 text-sm text-muted">
+        Snap your plate or send a voice note and FitOS lists every item with portions. It uses Google Gemini with your own free key, stored only on this phone and sent only to
+        Google.
+      </p>
+      <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+        <li>
+          Open <b className="text-ink">aistudio.google.com/apikey</b> and sign in with your Google account.
+        </li>
+        <li>Tap “Create API key”, copy it, paste it below.</li>
+      </ol>
+      <div className="flex gap-2">
+        <input className={inputCls} placeholder="Paste key (starts with AIza…)" value={key} onChange={(e) => setKey(e.target.value.trim())} autoComplete="off" spellCheck={false} />
+        <Button
+          variant="primary"
+          disabled={busy || !key}
+          onClick={async () => {
+            setBusy(true);
+            setMsg(null);
+            try {
+              const model = await testKey(key);
+              await upd({ aiKey: key, aiModel: model });
+              setMsg(`Key works — using ${model}. Photo and voice logging are on.`);
+            } catch (e) {
+              setMsg(`${(e as Error).message} (Check you copied the whole key and you’re online.)`);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? 'Checking…' : 'Save'}
+        </Button>
+      </div>
+      {s.aiKey && (
+        <Button
+          variant="ghost"
+          className="mt-2"
+          onClick={async () => {
+            await upd({ aiKey: null });
+            setKey('');
+          }}
+        >
+          Remove key
+        </Button>
+      )}
+      {msg && (
+        <div className="mt-2">
+          <Notice>{msg}</Notice>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function RemindersCard({ s }: { s: Settings }) {
+  const r = s.reminders ?? DEFAULT_REMINDERS;
+  const [msg, setMsg] = useState<string | null>(null);
+  const save = async (patch: Partial<typeof r>) => {
+    await upd({ reminders: { ...r, ...patch } });
+    rescheduleReminders();
+  };
+  const time = (label: string, value: string | null, onChange: (v: string | null) => void) => (
+    <label key={label} className="flex items-center justify-between gap-3 py-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <span className="flex items-center gap-2">
+        <input type="time" className="min-h-10 rounded-xl bg-surface-2 px-2" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} />
+        {value && (
+          <button aria-label={`Turn off ${label}`} className="min-h-10 min-w-8 text-muted" onClick={() => onChange(null)}>
+            ✕
+          </button>
+        )}
+      </span>
+    </label>
+  );
+  return (
+    <Card>
+      <H2>Reminders</H2>
+      <p className="mb-3 text-sm text-muted">
+        {isNative()
+          ? 'Phone notifications, even when FitOS is closed. A meal reminder is skipped if you’ve already logged that meal.'
+          : 'In the web version Chrome decides when reminders can fire, so they may be late. The Android app is reliable.'}
+      </p>
+      <Segmented
+        name="Reminders"
+        options={[
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ]}
+        value={r.enabled ? 'on' : 'off'}
+        onChange={async (v) => {
+          if (v === 'on') {
+            const ok = await enableNotifications();
+            setMsg(ok ? 'Notifications allowed.' : 'Notifications are blocked. Allow them in Android Settings › Apps › FitOS › Notifications.');
+          }
+          await save({ enabled: v === 'on' });
+        }}
+      />
+      {r.enabled && (
+        <div className="mt-3 divide-y divide-line">
+          {time('Weigh-in', r.weighIn, (v) => save({ weighIn: v }))}
+          {Object.entries(r.meals).map(([slot, t]) => time(mealLabel(slot), t, (v) => save({ meals: { ...r.meals, [slot]: v ?? '' } })))}
+          {time('Workout', r.workout, (v) => save({ workout: v }))}
+        </div>
+      )}
+      <Button
+        className="mt-3 w-full"
+        onClick={async () => {
+          const ok = await enableNotifications();
+          await rescheduleReminders();
+          setMsg(ok ? 'Reminders scheduled for the next 3 days.' : 'Notifications are blocked. Allow them in Android Settings › Apps › FitOS › Notifications.');
+        }}
+      >
+        Allow notifications & refresh
+      </Button>
+      {msg && (
+        <div className="mt-2">
+          <Notice>{msg}</Notice>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function SweetsRule({ s }: { s: Settings }) {
+  return (
+    <Card>
+      <H2>Sweets rule</H2>
+      <p className="mb-3 text-sm text-muted">Sweets, cakes, pastries and cold drinks only on one day a week, up to a set number of servings. The coach flags anything outside it.</p>
+      <Segmented name="Sweets day" options={DAY_NAMES.map((d, i) => ({ value: i, label: d }))} value={s.sweetsDay ?? 6} onChange={(v) => upd({ sweetsDay: v })} cols={7} />
+      <div className="mt-3">
+        <Segmented
+          name="Servings allowed"
+          options={[1, 2, 3, 4].map((n) => ({ value: n, label: `${n} serving${n > 1 ? 's' : ''}` }))}
+          value={s.sweetsCap ?? 2}
+          onChange={(v) => upd({ sweetsCap: v })}
+          cols={2}
+        />
+      </div>
     </Card>
   );
 }

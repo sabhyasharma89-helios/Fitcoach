@@ -16,13 +16,15 @@ const ExercisePage = lazy(() => import('./pages/ExercisePage'));
 const Library = lazy(() => import('./pages/Library'));
 import { autoSyncHealth, isNative } from './health/health';
 import { PullToRefresh } from './components/PullToRefresh';
+import { Icon, ICONS } from './components/ui';
+import { rescheduleReminders } from './notify/reminders';
 
 const NAV = [
-  { to: '/', label: 'Today', icon: 'M3 12l9-8 9 8M5 10v10h14V10' },
-  { to: '/plan', label: 'Plan', icon: 'M4 5h16v15H4zM4 9h16M9 3v4M15 3v4' },
-  { to: '/log', label: 'Log', icon: 'M12 5v14M5 12h14' },
-  { to: '/progress', label: 'Progress', icon: 'M4 19l5-6 4 3 7-9' },
-  { to: '/more', label: 'More', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
+  { to: '/', label: 'Today', icon: ICONS.home },
+  { to: '/plan', label: 'Plan', icon: ICONS.plan },
+  { to: '/log', label: 'Log', icon: ICONS.plus, center: true },
+  { to: '/progress', label: 'Progress', icon: ICONS.chart },
+  { to: '/more', label: 'More', icon: ICONS.more },
 ];
 
 export default function App() {
@@ -36,6 +38,16 @@ export default function App() {
       .then(() => autoSyncHealth())
       .catch((e) => setError(String(e?.message ?? e)));
   }, []);
+
+  // Re-plan reminders whenever today's logging changes (a logged meal cancels its reminder).
+  const today = todayKey();
+  const sig = useLiveQuery(async () => {
+    const [f, w, ss] = await Promise.all([db.foodLogs.where('date').equals(today).toArray(), db.weights.get(today), db.sessions.where('date').equals(today).count()]);
+    return `${[...new Set(f.map((x) => x.meal))].sort().join(',')}|${w ? 1 : 0}|${ss}|${JSON.stringify(settings?.reminders ?? null)}`;
+  }, [today, settings?.reminders]);
+  useEffect(() => {
+    if (ready && sig) rescheduleReminders();
+  }, [ready, sig]);
 
   useEffect(() => {
     // re-sync when the app comes back to the foreground
@@ -68,24 +80,36 @@ export default function App() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === '/'}
-              className={({ isActive }) =>
-                `flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${isActive ? 'text-accent' : 'text-muted'}`
-              }
-            >
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d={n.icon} />
-              </svg>
-              {n.label}
-            </NavLink>
-          ))}
+        <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
+          {NAV.map((n) =>
+            n.center ? (
+              <NavLink key={n.to} to="/log?add=1" aria-label="Log food" className="flex min-h-16 flex-col items-center justify-center">
+                <span className="grad -mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-[0_10px_30px_-8px_var(--color-accent)] ring-4 ring-bg">
+                  <Icon d={n.icon} size={28} />
+                </span>
+                <span className="mt-0.5 text-[11px] font-semibold text-muted">Log</span>
+              </NavLink>
+            ) : (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.to === '/'}
+                className={({ isActive }) =>
+                  `flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${isActive ? 'text-ink' : 'text-muted'}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon d={n.icon} />
+                    {n.label}
+                    <span className={`h-1 w-1 rounded-full ${isActive ? 'grad' : 'bg-transparent'}`} />
+                  </>
+                )}
+              </NavLink>
+            ),
+          )}
         </div>
       </nav>
       {!settings.disclaimerAcceptedAt && <Disclaimer />}
@@ -97,7 +121,7 @@ export default function App() {
 function Disclaimer() {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
-      <div role="dialog" aria-modal="true" aria-label="Before you start" className="max-w-md space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <div role="dialog" aria-modal="true" aria-label="Before you start" className="max-w-md space-y-3 rounded-3xl bg-surface p-5">
         <h2 className="text-xl font-semibold">Before you start</h2>
         <p className="text-sm">
           FitOS gives general fitness and nutrition guidance. It is not medical advice. Please get a check-up from your doctor before

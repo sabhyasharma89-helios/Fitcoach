@@ -14,7 +14,11 @@ import { movingAverage7, rapidLossWarning } from '../engine/weight';
 import type { CheckIn, CheckInLocation, Feeling, PlannedSession, SessionRecord, SlotMinutes } from '../engine/types';
 import { addDaysKey, formatDay, todayKey } from '../lib/date';
 import { fmtInt, fmtKg } from '../lib/format';
-import { Button, Card, H1, H2, Notice, Ring, Segmented } from '../components/ui';
+import { Button, Card, Eyebrow, H1, H2, Icon, ICONS, Notice, Ring, Segmented } from '../components/ui';
+import { resolveExercise } from '../data/exerciseDb';
+import { FatBankCard } from '../components/FatBankCard';
+import { bmi, bmiBand, coachTips } from '../engine/coach';
+import { istHourNow } from '../lib/meals';
 import { targetText } from '../components/ExerciseCard';
 import { sumNutrients } from '../food/foodMath';
 
@@ -92,7 +96,7 @@ export function CheckInForm({ initial, onDone }: { initial: CheckIn; onDone?: ()
                     key={p}
                     aria-pressed={parts.includes(p)}
                     onClick={() => toggle(p)}
-                    className={`min-h-11 rounded-full border px-3 text-sm ${parts.includes(p) ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface-2'}`}
+                    className={`min-h-11 rounded-full px-4 text-sm font-semibold ${parts.includes(p) ? 'grad text-white' : 'bg-surface-2'}`}
                   >
                     {BODY_PART_LABEL[p]}
                   </button>
@@ -133,16 +137,20 @@ function Dashboard({
   const today = todayKey();
   const nav = useNavigate();
   const plan = useMemo(() => planFor(ctx, today), [ctx, today]);
+  const [kg, setKg] = useState('');
   const data = useLiveQuery(async () => {
-    const [weights, steps, food, missedNoReason, external, active] = await Promise.all([
+    const [weights, steps, food, food14, missedNoReason, external, active, water, comp] = await Promise.all([
       db.weights.orderBy('date').toArray(),
       db.steps.where('date').between(addDaysKey(today, -21), today, true, true).toArray(),
       db.foodLogs.where('date').equals(today).toArray(),
+      db.foodLogs.where('date').between(addDaysKey(today, -14), today, true, false).toArray(),
       db.missed.filter((m) => !m.reason).count(),
       db.externalWorkouts.where('date').equals(today).toArray(),
       db.activeEnergy.get(today),
+      db.water.get(today),
+      db.bodyComp.orderBy('date').reverse().limit(60).toArray(),
     ]);
-    return { weights, steps, food, missedNoReason, external, active };
+    return { weights, steps, food, food14, missedNoReason, external, active, water: water?.ml ?? 0, comp };
   }, [today]);
   if (!data) return null;
   const s = ctx.settings;
@@ -160,22 +168,51 @@ function Dashboard({
   const streak = currentStreak({ today, schedule: s.schedule, sessions: sessionsByDate, checkIns: ctx.checkIns });
   const warn = rapidLossWarning(pts, today);
   const next = nextSession(ctx, today);
+  const hour = istHourNow();
+  const tips = coachTips({
+    today,
+    hour,
+    kcalTarget,
+    proteinTarget: protein,
+    foodToday: data.food,
+    foodLast14: data.food14,
+    waterMl: data.water,
+    waterTarget: s.waterTargetMl,
+    steps: todaySteps,
+    stepTarget: st.target,
+    workoutPlanned: plan.kind !== 'rest',
+    workoutDone: doneToday.length > 0,
+    plannedTitle: plan.kind !== 'rest' ? plan.title : null,
+    weights: data.weights,
+    bodyComp: data.comp,
+    heightCm: s.heightCm,
+    sweetsDay: s.sweetsDay,
+    sweetsCap: s.sweetsCap,
+  });
+  const weighedToday = latest?.date === today;
+  const b = latest ? bmi(latest.kg, s.heightCm) : null;
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-sm text-muted">{formatDay(today, 'EEEE d MMMM')}</p>
-          <H1>Today</H1>
+          <p className="text-sm font-medium text-muted">{formatDay(today, 'EEEE, d MMMM')}</p>
+          <H1>
+            {greet}, <span className="grad-text">Sabhya</span>
+          </H1>
         </div>
-        <Button variant="ghost" onClick={onEditCheckIn}>
-          Change check-in
-        </Button>
+        {streak > 0 && (
+          <div className="flex items-center gap-1 rounded-full bg-surface px-3 py-1.5 text-sm font-bold">
+            <Icon d={ICONS.flame} size={16} className="text-accent-2" />
+            {streak}
+          </div>
+        )}
       </div>
 
       {backupDue(s.lastBackupAt) && (
         <Notice>
-          It’s been a while since your last backup. <Link className="text-accent underline" to="/more">Back up now</Link> — your data lives only on this
+          It’s been a while since your last backup. <Link className="font-semibold text-accent underline" to="/more">Back up now</Link> — your data lives only on this
           device.
         </Notice>
       )}
@@ -185,16 +222,100 @@ function Dashboard({
           protect muscle.
         </Notice>
       )}
-      {data.missedNoReason > 0 && (
-        <Notice>
-          {data.missedNoReason} missed day{data.missedNoReason > 1 ? 's' : ''} without a reason. <Link className="text-accent underline" to="/progress#missed">Add a reason</Link> (optional).
-        </Notice>
+
+      <FatBankCard />
+
+      <SessionCard plan={plan} done={doneToday} onStart={() => nav('/workout')} onEdit={onEditCheckIn} />
+
+      <div className="grid grid-cols-3 gap-2">
+        <QuickAction icon={ICONS.camera} label="Snap meal" to="/log?add=1" />
+        <QuickAction icon={ICONS.mic} label="Say meal" to="/log?add=1" />
+        <QuickAction icon={ICONS.drop} label="+250 ml" onClick={() => db.water.put({ date: today, ml: data.water + 250 })} sub={`${fmtInt(data.water)} ml`} />
+      </div>
+
+      {!weighedToday && (
+        <Card>
+          <div className="flex items-center gap-3">
+            <span className="grad flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white">
+              <Icon d={ICONS.scale} size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="font-bold">Today’s weight</div>
+              <div className="text-xs text-muted">{latest ? `Last ${fmtKg(latest.kg)} kg on ${formatDay(latest.date, 'd MMM')}` : 'Morning, before food'}</div>
+            </div>
+            <input
+              aria-label="Weight in kg"
+              className="num min-h-11 w-20 rounded-2xl bg-surface-2 px-2 text-center font-bold"
+              type="number"
+              inputMode="decimal"
+              step={0.1}
+              placeholder="kg"
+              value={kg}
+              onChange={(e) => setKg(e.target.value)}
+            />
+            <Button
+              variant="primary"
+              disabled={!(Number(kg) >= 30 && Number(kg) <= 300)}
+              onClick={async () => {
+                await db.weights.put({ date: today, kg: Math.round(Number(kg) * 10) / 10, source: 'manual', at: Date.now() });
+                setKg('');
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </Card>
       )}
 
-      <SessionCard plan={plan} done={doneToday} onStart={() => nav('/workout')} />
+      {tips.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center gap-2">
+            <Icon d={ICONS.sparkle} size={18} className="text-accent" />
+            <h2 className="text-[17px] font-bold">Coach</h2>
+          </div>
+          <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+            {tips.slice(0, 6).map((t) => (
+              <div
+                key={t.id}
+                className={`w-[78%] shrink-0 snap-start rounded-3xl p-4 ${t.tone === 'warn' ? 'bg-warn/12' : t.tone === 'good' ? 'bg-good/12' : 'bg-surface'}`}
+              >
+                <div className={`text-[11px] font-bold uppercase tracking-wider ${t.tone === 'warn' ? 'text-warn' : t.tone === 'good' ? 'text-good' : 'text-partial'}`}>
+                  {t.tone === 'warn' ? 'Heads up' : t.tone === 'good' ? 'Nice' : 'Tip'}
+                </div>
+                <div className="mt-1 font-bold leading-snug">{t.title}</div>
+                <p className="mt-1 text-sm text-muted">{t.body}</p>
+                {t.action && (
+                  <Link to={t.action.to} className="mt-2 inline-block text-sm font-bold text-accent">
+                    {t.action.label} →
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Card>
+        <div className="grid grid-cols-3 items-center gap-2 text-center">
+          <div className="flex flex-col items-center gap-1">
+            <Ring value={todaySteps} max={st.target} size={88} label={fmtInt(todaySteps)} sub={`/${fmtInt(st.target)}`} />
+            <span className="text-xs font-semibold text-muted">Steps</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <Ring value={eaten.kcal} max={kcalTarget} size={88} label={fmtInt(Math.max(0, kcalTarget - eaten.kcal))} sub="kcal left" color={eaten.kcal > kcalTarget ? 'var(--color-bad)' : undefined} />
+            <span className="text-xs font-semibold text-muted">Calories</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <Ring value={eaten.protein} max={protein} size={88} label={`${fmtInt(eaten.protein)}g`} sub={`/${protein} g`} color="var(--color-good)" />
+            <span className="text-xs font-semibold text-muted">Protein</span>
+          </div>
+        </div>
+        {data.active && <p className="mt-2 text-center text-xs text-muted">{fmtInt(data.active.kcal)} active kcal from your watch</p>}
+      </Card>
+
       {data.external.length > 0 && (
         <Card>
-          <H2>From Health Connect</H2>
+          <H2>From your watch</H2>
           {data.external.map((w) => (
             <p key={w.id} className="text-sm">
               {w.type} · {w.durationMin} min{w.kcal ? ` · ${fmtInt(w.kcal)} kcal` : ''}
@@ -204,54 +325,54 @@ function Dashboard({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Card className="flex flex-col items-center gap-2">
-          <Ring value={todaySteps} max={st.target} label={fmtInt(todaySteps)} sub={`of ${fmtInt(st.target)}`} />
-          <span className="text-xs text-muted">Steps{data.active ? ` · ${fmtInt(data.active.kcal)} active kcal` : ''}</span>
-        </Card>
-        <Card className="space-y-2">
-          <div>
-            <div className="text-xs uppercase text-muted">Calories left</div>
-            <div className="num text-2xl font-semibold">{fmtInt(kcalTarget - eaten.kcal)}</div>
-            <div className="text-xs text-muted">
-              {fmtInt(eaten.kcal)} / {fmtInt(kcalTarget)} kcal
-            </div>
-          </div>
-          <div>
-            <div className="text-xs uppercase text-muted">Protein left</div>
-            <div className="num text-xl font-semibold">{fmtInt(Math.max(0, protein - eaten.protein))} g</div>
-            <div className="text-xs text-muted">
-              {fmtInt(eaten.protein)} / {protein} g
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
+        <Link to="/progress">
+          <Card className="h-full">
+            <Eyebrow>Weight trend</Eyebrow>
+            <div className="num text-2xl font-extrabold">{ma.length ? `${fmtKg(ma[ma.length - 1].value)}` : '—'}<span className="text-sm text-muted"> kg</span></div>
+            <div className="text-xs text-muted">{b ? `BMI ${b.toFixed(1)} · ${bmiBand(b)}` : 'No weigh-ins yet'}</div>
+            {ma.length > 1 && (
+              <div className="mt-2 h-12" aria-hidden>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={ma}>
+                    <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} hide />
+                    <Line type="monotone" dataKey="value" stroke="var(--color-accent)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Card>
+        </Link>
         <Card>
-          <div className="text-xs uppercase text-muted">Weight trend</div>
-          <div className="num text-xl font-semibold">{ma.length ? `${fmtKg(ma[ma.length - 1].value)} kg` : '—'}</div>
-          <div className="text-xs text-muted">{latest ? `Last: ${fmtKg(latest.kg)} kg on ${formatDay(latest.date, 'd MMM')}` : 'No weigh-ins yet'}</div>
-          {ma.length > 1 && (
-            <div className="mt-2 h-12" aria-hidden>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={ma}>
-                  <YAxis domain={['dataMin - 0.5', 'dataMax + 0.5']} hide />
-                  <Line type="monotone" dataKey="value" stroke="var(--color-accent)" strokeWidth={2} dot={false} isAnimationActive={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+          <Eyebrow>Next session</Eyebrow>
+          <div className="mt-1 font-bold leading-snug">{next ? next.title : '—'}</div>
+          <div className="text-xs text-muted">{next ? formatDay(next.date, 'EEEE') : ''}</div>
+          {data.missedNoReason > 0 && (
+            <Link className="mt-3 block text-xs font-semibold text-accent" to="/progress#missed">
+              {data.missedNoReason} missed day{data.missedNoReason > 1 ? 's' : ''} — add a reason
+            </Link>
           )}
-        </Card>
-        <Card>
-          <div className="text-xs uppercase text-muted">Streak</div>
-          <div className="num text-xl font-semibold">
-            {streak} training day{streak === 1 ? '' : 's'}
-          </div>
-          <div className="mt-3 text-xs uppercase text-muted">Next session</div>
-          <div className="text-sm">{next ? `${formatDay(next.date, 'EEE')}: ${next.title}` : '—'}</div>
         </Card>
       </div>
     </div>
+  );
+}
+
+function QuickAction({ icon, label, to, onClick, sub }: { icon: string; label: string; to?: string; onClick?: () => void; sub?: string }) {
+  const inner = (
+    <div className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-3xl bg-surface p-2 active:scale-[0.98]">
+      <span className="grad flex h-10 w-10 items-center justify-center rounded-full text-white">
+        <Icon d={icon} size={20} />
+      </span>
+      <span className="text-xs font-bold">{label}</span>
+      {sub && <span className="num -mt-1 text-[10px] text-muted">{sub}</span>}
+    </div>
+  );
+  return to ? (
+    <Link to={to}>{inner}</Link>
+  ) : (
+    <button className="w-full" onClick={onClick}>
+      {inner}
+    </button>
   );
 }
 
@@ -265,52 +386,89 @@ function nextSession(ctx: Awaited<ReturnType<typeof engineContext>>, today: stri
   return null;
 }
 
-function SessionCard({ plan, done, onStart }: { plan: PlannedSession; done: SessionRecord[]; onStart: () => void }) {
+function SessionCard({ plan, done, onStart, onEdit }: { plan: PlannedSession; done: SessionRecord[]; onStart: () => void; onEdit: () => void }) {
   if (done.length) {
     const last = done[done.length - 1];
     return (
-      <Card className="border-accent/50">
-        <div className="text-xs uppercase text-accent">{last.status === 'completed' ? 'Done ✓' : 'Partly done'}</div>
-        <h2 className="text-lg font-semibold">{last.plan.title}</h2>
+      <Card className="hero-glow">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-good">
+          <Icon d={ICONS.check} size={14} /> {last.status === 'completed' ? 'Workout done' : 'Partly done'}
+        </div>
+        <h2 className="mt-1 text-2xl font-extrabold">{last.plan.title}</h2>
         <p className="text-sm text-muted">
-          {last.durationMin} min · {last.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)} sets logged
+          {done.reduce((a, x) => a + x.durationMin, 0)} min · {done.length > 1 ? `${done.length} sessions · ` : ''}
+          {done.reduce((n, x) => n + x.exercises.reduce((m, e) => m + e.sets.filter((s) => s.done).length, 0), 0)} sets logged
         </p>
+        <div className="mt-3 flex gap-2">
+          <Button variant="primary" onClick={onStart}>
+            Another round
+          </Button>
+          <Button onClick={onEdit}>Change plan</Button>
+        </div>
       </Card>
     );
   }
   if (plan.kind === 'rest') {
     return (
-      <Card>
-        <div className="text-xs uppercase text-muted">Rest day</div>
-        <p className="mt-1 text-sm">{plan.notes[0]}</p>
+      <Card className="hero-glow">
+        <Eyebrow>Rest day</Eyebrow>
+        <h2 className="mt-1 text-2xl font-extrabold">Recover & walk</h2>
+        <p className="mt-1 text-sm text-muted">{plan.notes[0]}</p>
+        <Button className="mt-3" onClick={onEdit}>
+          Train anyway
+        </Button>
       </Card>
     );
   }
+  const img = plan.main[0] ? resolveExercise(plan.main[0].key).imageUrls[0] : null;
   return (
-    <Card>
-      <div className="text-xs uppercase text-muted">
-        Today · {plan.location === 'travel' ? 'Hotel room' : plan.location === 'gym' ? 'Gym' : 'Home'} · ~{plan.estimatedMin} min
-        {plan.deload ? ' · Deload' : ''}
+    <section className="relative overflow-hidden rounded-[28px] bg-surface">
+      {img && <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />}
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/20" />
+      <div className="relative p-5 pt-16 text-white">
+        <div className="flex flex-wrap gap-2 text-[11px] font-bold uppercase tracking-wider">
+          <span className="grad rounded-full px-2.5 py-1">Today</span>
+          <span className="rounded-full bg-white/15 px-2.5 py-1">{plan.location === 'travel' ? 'Hotel room' : plan.location === 'gym' ? 'Gym' : 'Home'}</span>
+          <span className="rounded-full bg-white/15 px-2.5 py-1">~{plan.estimatedMin} min</span>
+          {plan.deload && <span className="rounded-full bg-white/15 px-2.5 py-1">Deload</span>}
+        </div>
+        <h2 className="mt-2 text-[26px] font-extrabold leading-tight">{plan.title}</h2>
+        <p className="mt-1 text-sm text-white/70">
+          {plan.main.length} exercises · {plan.main.slice(0, 3).map((e) => e.name).join(', ')}
+          {plan.main.length > 3 ? '…' : ''}
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="primary" big className="flex-1" onClick={onStart}>
+            <span className="flex items-center justify-center gap-2">
+              <Icon d={ICONS.play} size={18} /> Start workout
+            </span>
+          </Button>
+          <button onClick={onEdit} className="min-h-14 rounded-full bg-white/15 px-4 text-sm font-semibold">
+            Change
+          </button>
+        </div>
       </div>
-      <h2 className="text-lg font-semibold">{plan.title}</h2>
-      <ul className="mt-2 space-y-1 text-sm">
-        {plan.main.map((e) => (
-          <li key={e.key} className="flex justify-between gap-2">
-            <span>{e.group && plan.format !== 'straight' ? `${e.group === 'circuit' ? '•' : e.group} ` : ''}{e.name}</span>
-            <span className="num shrink-0 text-muted">{targetText(e)}</span>
-          </li>
-        ))}
-      </ul>
-      {plan.notes.length > 0 && (
-        <ul className="mt-2 space-y-1 text-xs text-muted">
-          {plan.notes.map((n) => (
-            <li key={n}>• {n}</li>
+      <details className="relative border-t border-white/10 px-5 py-3 text-white">
+        <summary className="cursor-pointer text-sm font-semibold text-white/80">See all exercises</summary>
+        <ul className="mt-2 space-y-1.5 text-sm">
+          {plan.main.map((e) => (
+            <li key={e.key} className="flex justify-between gap-2">
+              <span>
+                {e.group && plan.format !== 'straight' ? `${e.group === 'circuit' ? '•' : e.group} ` : ''}
+                {e.name}
+              </span>
+              <span className="num shrink-0 text-white/60">{targetText(e)}</span>
+            </li>
           ))}
         </ul>
-      )}
-      <Button variant="primary" big className="mt-3 w-full" onClick={onStart}>
-        Start workout
-      </Button>
-    </Card>
+        {plan.notes.length > 0 && (
+          <ul className="mt-2 space-y-1 text-xs text-white/60">
+            {plan.notes.map((n) => (
+              <li key={n}>• {n}</li>
+            ))}
+          </ul>
+        )}
+      </details>
+    </section>
   );
 }

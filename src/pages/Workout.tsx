@@ -8,7 +8,8 @@ import { todayKey } from '../lib/date';
 import { fmtClock } from '../lib/format';
 import { resolveExercise } from '../data/exerciseDb';
 import { ExerciseAnimation, ExerciseCard, targetText } from '../components/ExerciseCard';
-import { Button, Card, H1, Sheet } from '../components/ui';
+import { Button, Card, H1, Icon, ICONS, Sheet } from '../components/ui';
+import { burstKcal } from '../engine/fatbank';
 import type { Location } from '../data/catalog';
 
 interface Draft {
@@ -51,7 +52,7 @@ export default function Workout() {
   const today = todayKey();
   const ctx = useLiveQuery(() => engineContext(), []);
   const [draft, setDraft] = useState<Draft | null>(() => loadDraft(today));
-  const [summary, setSummary] = useState<{ status: string | null; changes: string[] } | null>(null);
+  const [summary, setSummary] = useState<{ status: string | null; changes: string[]; minutes?: number } | null>(null);
   const nav = useNavigate();
 
   useEffect(() => storeDraft(draft, today), [draft, today]);
@@ -62,7 +63,18 @@ export default function Workout() {
   if (summary) {
     return (
       <div className="space-y-4">
-        <H1>{summary.status === 'completed' ? 'Session complete' : summary.status === 'partial' ? 'Session saved (partial)' : 'Nothing logged'}</H1>
+        <H1>{summary.status === 'completed' ? 'Session complete 💪' : summary.status === 'partial' ? 'Session saved (partial)' : 'Nothing logged'}</H1>
+        {summary.status && summary.minutes != null && (
+          <section className="hero-glow rounded-[28px] p-5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Burned (estimate)</div>
+            <div className="num text-4xl font-extrabold">
+              ≈ {burstKcal(5, ctx.settings.calorieBasisKg ?? ctx.settings.startWeightKg, summary.minutes)} kcal
+            </div>
+            <p className="mt-1 text-sm text-muted">
+              {summary.minutes} min of training at your weight. It’s already in your kilo bar on the home screen — or your watch’s number is used if it tracked the session.
+            </p>
+          </section>
+        )}
         {summary.changes.length > 0 && (
           <Card>
             <h2 className="mb-2 font-semibold">Next time</h2>
@@ -126,7 +138,7 @@ function Logger({
   draft: Draft;
   setDraft: (d: Draft | null) => void;
   exerciseState: Parameters<typeof swapPlanned>[2];
-  onFinish: (s: { status: string | null; changes: string[] }) => void;
+  onFinish: (s: { status: string | null; changes: string[]; minutes?: number }) => void;
 }) {
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -186,27 +198,35 @@ function Logger({
 
   const finish = async () => {
     setSaving(true);
-    const r = await saveWorkout(plan, draft.logged, draft.startedAt, Date.now());
+    const end = Date.now();
+    const r = await saveWorkout(plan, draft.logged, draft.startedAt, end);
     setDraft(null);
-    onFinish(r);
+    onFinish({ ...r, minutes: Math.max(1, Math.round((end - draft.startedAt) / 60000)) });
   };
 
   const elapsed = Math.floor((now - draft.startedAt) / 1000);
   const doneSets = draft.logged.reduce((n, l) => n + l.sets.filter((s) => s.done).length, 0);
 
+  const totalSets = draft.logged.reduce((n, l) => n + (l.skipped ? 0 : l.sets.length), 0);
+
   return (
     <div className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <H1>{plan.title}</H1>
-          <p className="text-sm text-muted">
-            {doneSets} sets done · {plan.format === 'superset' ? 'supersets' : plan.format === 'circuit' ? 'circuit' : 'straight sets'}
-          </p>
+      <section className="hero-glow sticky top-0 z-30 -mx-4 rounded-b-[28px] px-4 pb-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              {plan.format === 'superset' ? 'Supersets' : plan.format === 'circuit' ? 'Circuit' : 'Straight sets'} · {doneSets}/{totalSets} sets
+            </div>
+            <h1 className="truncate text-2xl font-extrabold">{plan.title}</h1>
+          </div>
+          <div className="num rounded-2xl bg-black/30 px-3 py-1.5 text-2xl font-extrabold" aria-label="Session time">
+            {fmtClock(elapsed)}
+          </div>
         </div>
-        <div className="num text-2xl font-semibold" aria-label="Session time">
-          {fmtClock(elapsed)}
+        <div className="mt-3 h-2 rounded-full bg-black/30">
+          <div className="grad h-2 rounded-full transition-all" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} />
         </div>
-      </div>
+      </section>
 
       {plan.notes.map((n) => (
         <p key={n} className="text-xs text-muted">
@@ -230,21 +250,28 @@ function Logger({
         const ex = resolveExercise(p.key);
         const allDone = l.sets.every((s) => s.done);
         return (
-          <Card key={p.key} className={allDone ? 'border-accent/50' : l.skipped ? 'opacity-60' : ''}>
+          <Card key={p.key} className={`${allDone ? 'ring-2 ring-good/60' : ''} ${l.skipped ? 'opacity-60' : ''} ${isOpen ? 'ring-1 ring-accent/40' : ''}`}>
             <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen(isOpen ? null : p.key)} aria-expanded={isOpen}>
-              <img src={ex.imageUrls[0]} alt="" className="h-12 w-16 shrink-0 rounded-lg bg-white object-contain" />
+              <span className="relative shrink-0">
+                <img src={ex.imageUrls[0]} alt="" className="h-16 w-20 rounded-2xl bg-white object-contain" />
+                <span className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-bg">{idx + 1}</span>
+              </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">
+                <div className="truncate text-[16px] font-bold">
                   {p.group && plan.format === 'superset' ? `${p.group}${plan.main.filter((m) => m.group === p.group).indexOf(p) + 1} · ` : ''}
                   {p.name}
                 </div>
                 <div className="num text-sm text-muted">{l.skipped ? `Skipped — ${l.skipped.reason}` : targetText(p)}</div>
               </div>
-              <span className="text-muted">{allDone ? '✓' : isOpen ? '▴' : '▾'}</span>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${allDone ? 'bg-good text-black' : 'bg-surface-2 text-muted'}`}>
+                {allDone ? <Icon d={ICONS.check} size={16} /> : <span className="text-xs">{l.sets.filter((x) => x.done).length}/{l.sets.length}</span>}
+              </span>
             </button>
             {isOpen && !l.skipped && (
               <div className="mt-3 space-y-3">
-                <ExerciseAnimation urls={ex.imageUrls} alt={ex.name} compact />
+                <div className="overflow-hidden rounded-2xl bg-white">
+                  <ExerciseAnimation urls={ex.imageUrls} alt={ex.name} compact />
+                </div>
                 {p.note && <p className="text-xs text-muted">{p.note}</p>}
                 <div className="grid grid-cols-[2rem_1fr_1fr_1fr_3.5rem] items-center gap-2 text-xs text-muted">
                   <span>Set</span>
@@ -280,7 +307,7 @@ function Logger({
                       onChange={(e) =>
                         update(p.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, rpe: e.target.value ? Number(e.target.value) : null } : y)) }))
                       }
-                      className="min-h-12 rounded-xl border border-line bg-surface-2 px-1 text-center"
+                      className="min-h-12 rounded-2xl bg-surface-2 px-1 text-center"
                     >
                       <option value="">–</option>
                       {[6, 7, 8, 9, 10].map((r) => (
@@ -293,7 +320,7 @@ function Logger({
                       aria-label={`Set ${i + 1} done`}
                       aria-pressed={s.done}
                       onClick={() => tick(p, i)}
-                      className={`min-h-12 rounded-xl text-xl font-bold ${s.done ? 'bg-accent text-accent-ink' : 'border border-line bg-surface-2 text-muted'}`}
+                      className={`min-h-12 rounded-2xl text-xl font-bold transition ${s.done ? 'bg-good text-black' : 'bg-surface-2 text-muted'}`}
                     >
                       ✓
                     </button>
@@ -344,12 +371,13 @@ function Logger({
 
       {rest && remaining > 0 && (
         <div className="fixed inset-x-0 bottom-16 z-40 mx-auto max-w-lg px-4 pb-[env(safe-area-inset-bottom)]">
-          <div className="flex items-center justify-between rounded-2xl border border-accent/50 bg-surface-2 p-3 shadow-xl" role="timer" aria-live="polite">
-            <div>
-              <div className="text-xs uppercase text-muted">Rest</div>
-              <div className="num text-3xl font-bold">{fmtClock(remaining)}</div>
+          <div className="relative flex items-center justify-between overflow-hidden rounded-3xl bg-surface-2 p-3 shadow-2xl" role="timer" aria-live="polite">
+            <div className="grad absolute inset-y-0 left-0 opacity-25" style={{ width: `${(remaining / rest.total) * 100}%` }} />
+            <div className="relative">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Rest · next set</div>
+              <div className="num text-4xl font-extrabold">{fmtClock(remaining)}</div>
             </div>
-            <div className="flex gap-2">
+            <div className="relative flex gap-2">
               <Button onClick={() => setRest({ ...rest, endsAt: rest.endsAt + 30000 })}>+30 s</Button>
               <Button variant="primary" onClick={() => setRest(null)}>
                 Skip
@@ -424,7 +452,7 @@ function ChecklistItems({
             aria-pressed={done.includes(i.key)}
             aria-label={`${i.name} done`}
             onClick={() => onToggle(i.key)}
-            className={`min-h-11 min-w-11 rounded-xl text-lg ${done.includes(i.key) ? 'bg-accent text-accent-ink' : 'border border-line bg-surface-2 text-muted'}`}
+            className={`min-h-11 min-w-11 rounded-2xl text-lg ${done.includes(i.key) ? 'bg-good text-black' : 'bg-surface-2 text-muted'}`}
           >
             ✓
           </button>
@@ -460,7 +488,7 @@ function NumInput({
       value={value ?? ''}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-      className="num min-h-12 w-full rounded-xl border border-line bg-surface-2 px-2 text-center text-lg"
+      className="num min-h-12 w-full rounded-2xl bg-surface-2 px-2 text-center text-lg font-bold focus:outline focus:outline-accent"
     />
   );
 }

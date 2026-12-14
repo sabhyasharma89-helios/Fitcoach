@@ -17,13 +17,13 @@ export default defineConfig({
     VitePWA({
       disable: isCapacitor,
       registerType: 'prompt',
-      includeAssets: ['icons/*.png', 'privacy.html'],
+      includeAssets: ['icons/*.png', 'privacy.html', 'reminder-sw.js'],
       manifest: {
         name: 'FitOS',
         short_name: 'FitOS',
         description: 'Personal weight-management: workouts, food, weight, waist and steps.',
-        theme_color: '#0b0f14',
-        background_color: '#0b0f14',
+        theme_color: '#08080a',
+        background_color: '#08080a',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '.',
@@ -39,6 +39,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,jpg,json,webmanifest}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
+        importScripts: ['reminder-sw.js'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/world\.openfoodfacts\.org\/.*/i,
