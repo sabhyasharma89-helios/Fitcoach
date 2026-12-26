@@ -326,9 +326,9 @@ function Training({ s }: { s: S }) {
       <Card>
         <div className="space-y-2">
           {WEEKDAYS.map((w, i) => (
-            <div key={w} className="grid grid-cols-[2.75rem_1fr_1fr] items-center gap-2">
+            <div key={w} className="grid grid-cols-[2.5rem_1.25fr_1fr] items-center gap-2">
               <span className="font-semibold">{w}</span>
-              <select aria-label={`${w}, kind of day`} className={`${inputCls} px-3`} value={sch.dayTypes[i]} onChange={(e) => set({ dayTypes: sch.dayTypes.map((t, j) => (j === i ? (e.target.value as DayType) : t)) })}>
+              <select aria-label={`${w}, kind of day`} className={`${inputCls} pl-3 pr-1`} value={sch.dayTypes[i]} onChange={(e) => set({ dayTypes: sch.dayTypes.map((t, j) => (j === i ? (e.target.value as DayType) : t)) })}>
                 {(Object.keys(TYPE) as DayType[]).map((t) => (
                   <option key={t} value={t}>
                     {TYPE[t]}
@@ -338,7 +338,7 @@ function Training({ s }: { s: S }) {
               {sch.dayTypes[i] !== 'rest' && (
                 <select
                   aria-label={`${w}, place`}
-                  className={`${inputCls} px-3`}
+                  className={`${inputCls} pl-3 pr-1`}
                   value={sch.defaultLocation[i]}
                   onChange={(e) => set({ defaultLocation: sch.defaultLocation.map((t, j) => (j === i ? (e.target.value as 'gym' | 'home') : t)) })}
                 >

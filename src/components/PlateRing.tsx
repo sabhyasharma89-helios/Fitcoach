@@ -20,8 +20,8 @@ export function PlateRing({ slices, target, size = 176 }: { slices: Slice[]; tar
   const gap = slices.length > 1 || !over ? 5 : 0;
   let at = 0;
   return (
-    <div className="relative" style={{ width: size, height: size }} role="img" aria-label={`${fmtInt(eaten)} of ${fmtInt(target)} kcal eaten in ${slices.length} meals`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+    <div className="relative aspect-square shrink-0" style={{ width: `min(${size}px, 44vw)` }} role="img" aria-label={`${fmtInt(eaten)} of ${fmtInt(target)} kcal eaten in ${slices.length} meals`}>
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full -rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r - stroke / 2 - 5} fill="none" stroke="var(--color-line)" strokeWidth={1} />
         {slices.map((s, i) => {
@@ -46,7 +46,7 @@ export function PlateRing({ slices, target, size = 176 }: { slices: Slice[]; tar
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <div className="num text-[34px] font-extrabold leading-none tracking-tight">{fmtInt(Math.abs(left))}</div>
+        <div className="num text-[length:min(34px,8.4vw)] font-extrabold leading-none tracking-tight">{fmtInt(Math.abs(left))}</div>
         <div className={`mt-1 text-sm font-semibold ${over ? 'text-bad' : 'text-muted'}`}>{over ? 'kcal over' : 'kcal left'}</div>
       </div>
     </div>

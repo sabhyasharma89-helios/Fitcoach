@@ -153,9 +153,9 @@ export default function Today() {
       ))}
 
       <Card className="rise">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-[min(1.25rem,4vw)]">
           <PlateRing target={target} slices={[...entries].reverse().map((e) => ({ id: e.key, kcal: e.logs.reduce((a, l) => a + l.kcal, 0) }))} />
-          <dl className="min-w-0 flex-1 space-y-4">
+          <dl className="min-w-0 flex-1 space-y-4 whitespace-nowrap">
             <Meter label="Protein" value={`${fmtInt(tot.protein)} g`} of={`of ${protT} g`} v={tot.protein} max={protT} />
             <Meter label="Steps" value={fmtInt(steps)} of={`of ${fmtInt(st.target)}`} v={steps} max={st.target} color="bg-partial" />
           </dl>

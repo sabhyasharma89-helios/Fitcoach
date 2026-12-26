@@ -118,5 +118,5 @@ Each entry: what was decided, and why. Grouped by area.
 - **Cut:** Plan, Log and More tabs, the daily check-in form (now “Change” on the workout page), the dark theme, streak and pill rows, the forced missed-day reason.
 - **Look:** warm paper, white cards, one green for what can be pressed, haldi yellow for the kilo bar only. Contrast of text on its background is at least 4.5:1.
 - **Back button:** closes the camera or sheet first, then goes back a page, and leaves the app only from the first page.
-- **Backups** leave out photos and the Google key. On Android they go through the share sheet (`@capacitor/share`); the old download link did nothing inside the app.
+- **Backups** leave out photos and the Google key. On Android they go through the share sheet (`@capacitor/share`); a web download link, as before, is not handled by the Android app.
 - **Branch builds** no longer publish a GitHub Release; the APK is a workflow artifact and a draft release that only the owner sees.
