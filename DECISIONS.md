@@ -119,4 +119,4 @@ Each entry: what was decided, and why. Grouped by area.
 - **Look:** warm paper, white cards, one green for what can be pressed, haldi yellow for the kilo bar only. Contrast of text on its background is at least 4.5:1.
 - **Back button:** closes the camera or sheet first, then goes back a page, and leaves the app only from the first page.
 - **Backups** leave out photos and the Google key. On Android they go through the share sheet (`@capacitor/share`); the old download link did nothing inside the app.
-- **Branch builds** no longer publish a GitHub Release; the APK is a workflow artifact.
+- **Branch builds** no longer publish a GitHub Release; the APK is a workflow artifact and a draft release that only the owner sees.

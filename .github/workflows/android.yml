@@ -58,14 +58,14 @@ jobs:
         with:
           name: FitOS-${{ steps.v.outputs.name }}-apk
           path: out/*.apk
-      # A branch build stays an artifact; only a tag or a manual run on main is published.
+      # A branch build becomes a DRAFT release, which only the repository's owner can see. Tags and manual runs on main are published.
       - name: Attach APK to a GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: FitOS ${{ steps.v.outputs.name }}
+          draft: ${{ !(startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           files: out/*.apk
           body: |

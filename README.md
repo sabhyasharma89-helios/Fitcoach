@@ -110,6 +110,6 @@ python3 -I scripts/foods/build_foods.py <INDB repo dir> <ifct compositions index
 ### CI
 
 - `.github/workflows/deploy.yml` — on every PR and push to `main`: lint, unit tests, build, Playwright smoke test; on `main` it deploys to GitHub Pages with `actions/deploy-pages`. (If the first deploy says Pages isn't enabled: *Settings › Pages › Source: GitHub Actions*.)
-- `.github/workflows/android.yml` — on a `v*` tag, a manual run, or a commit message containing `[apk]`: builds the debug APK (JDK 21, Gradle) as a workflow artifact. Only a tag, or a manual run on `main`, also makes a GitHub Release.
+- `.github/workflows/android.yml` — on a `v*` tag, a manual run, or a commit message containing `[apk]`: builds the debug APK (JDK 21, Gradle) as a workflow artifact and a draft release that only the owner sees. A tag, or a manual run on `main`, publishes the release.
 
 Layout: `src/capture/` (photo or note → queue → log), `src/ai/` (the reader), `src/engine/` (pure, unit-tested plan logic), `src/data/` (exercise catalog, foods), `src/db/` (Dexie schema, backup), `src/pages/`, `src/health/` (Health Connect), `android/` (Capacitor project).
