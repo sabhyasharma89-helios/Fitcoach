@@ -107,3 +107,16 @@ Each entry: what was decided, and why. Grouped by area.
 - **Reminders:** Android — scheduled local notifications for the next 3 days, re-planned whenever something is logged (a logged meal cancels its reminder). Web — best effort via periodic background sync.
 - **Home workouts need nothing but a mat:** chair, towel and stair exercises were removed from home plans and swaps; the push ladder is wall → knee → full push-up, the squat ladder starts at bodyweight squats. Saved ladder levels were shifted in the v2 migration. Default training location set to home (gym still one tap away in the check-in).
 - **Health Connect hang fix** (branch `claude/new-session-mjo34s`, built as APK 1.0.5 but never merged) is now on main.
+
+## Dec 2026, version 2 — one photo, one button
+
+- **Why:** logging a meal took about six steps, the home screen opened on a check-in form, a failed reading lost the photo, and the Google call had no time limit.
+- **One path in:** a photo or a note becomes a `captures` row (schema v3, an added table; nothing existing is rewritten) *before* anything is sent. `src/capture/queue.ts` reads it, saves it and can undo it. States: waiting, reading, saved, confirm, failed.
+- **Saved without asking.** The result is shown with Change and Undo. Only a weight more than 3 kg away from the last one waits for a tap.
+- **Reader:** `src/ai/gemini.ts` sends the photo (1024 px) with the foods the user eats and asks for one JSON answer that also covers water, scale, tape, watch, steps and gym screens. Low thinking, a time limit per try, and the next model when one is busy, slow, gone or over its limit. Items that match the sourced food table use its values, if the reader's own estimate is not far off; the rest are marked as estimates.
+- **Chai and coffee:** one tap adds a cup made the user's way (milk and sugar set once), under “Tea and coffee”.
+- **Cut:** Plan, Log and More tabs, the daily check-in form (now “Change” on the workout page), the dark theme, streak and pill rows, the forced missed-day reason.
+- **Look:** warm paper, white cards, one green for what can be pressed, haldi yellow for the kilo bar only. Contrast of text on its background is at least 4.5:1.
+- **Back button:** closes the camera or sheet first, then goes back a page, and leaves the app only from the first page.
+- **Backups** leave out photos and the Google key. On Android they go through the share sheet (`@capacitor/share`); a web download link, as before, is not handled by the Android app.
+- **Branch builds** no longer publish a GitHub Release; the APK is a workflow artifact and a draft release that only the owner sees.

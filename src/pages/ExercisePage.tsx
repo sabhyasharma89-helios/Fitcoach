@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { CATALOG_BY_KEY } from '../data/catalog';
 import { ExerciseCard } from '../components/ExerciseCard';
-import { H1 } from '../components/ui';
+import { PageHead } from '../components/ui';
 
 export default function ExercisePage() {
   const { key = '' } = useParams();
@@ -9,10 +9,7 @@ export default function ExercisePage() {
   if (!ex) return <p className="text-muted">Unknown exercise.</p>;
   return (
     <div className="space-y-4">
-      <button onClick={() => history.back()} className="min-h-11 text-accent">
-        ‹ Back
-      </button>
-      <H1>{ex.name}</H1>
+      <PageHead title={ex.name} back="/move" />
       <ExerciseCard exerciseKey={key} />
       <Link to="/library" className="block text-sm text-accent">
         All exercises

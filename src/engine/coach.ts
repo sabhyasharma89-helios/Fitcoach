@@ -54,7 +54,7 @@ export function coachTips(c: CoachInput): Tip[] {
       tone: 'warn',
       priority: 0,
       title: `Sweets are for ${DAY[sDay]}`,
-      body: `You've logged ${sweetsToday.map((s) => s.name).slice(0, 3).join(', ')} today (${r(sweetsToday.reduce((a, l) => a + l.kcal, 0))} kcal). Hold the rest for ${DAY[sDay]} — keep the house and desk sweet-free so it's easy.`,
+      body: `You've logged ${sweetsToday.map((s) => s.name).slice(0, 3).join(', ')} today (${r(sweetsToday.reduce((a, l) => a + l.kcal, 0))} kcal). Hold the rest for ${DAY[sDay]} and keep the house and desk sweet-free so it's easy.`,
     });
   } else if (isSweetDay && sweetsToday.length > cap) {
     tips.push({
@@ -62,7 +62,7 @@ export function coachTips(c: CoachInput): Tip[] {
       tone: 'warn',
       priority: 1,
       title: `${sweetsToday.length} sweet servings today`,
-      body: `Your ${DAY[sDay]} cap is ${cap}. Stop here — a long walk after this helps your body handle the sugar.`,
+      body: `Your ${DAY[sDay]} cap is ${cap}. Stop here. A long walk after this helps your body handle the sugar.`,
     });
   } else if (!sweetsToday.length && !isSweetDay) {
     let clean = 0;
@@ -73,12 +73,12 @@ export function coachTips(c: CoachInput): Tip[] {
       if (!c.foodLast14.some((l) => l.date === d)) break; // unlogged day — don't claim it
       clean++;
     }
-    if (clean >= 2) tips.push({ id: 'sweets-streak', tone: 'good', priority: 8, title: `${clean + 1} sweet-free days`, body: `Including today. ${DAY[sDay]} is your treat day — keep going.` });
+    if (clean >= 2) tips.push({ id: 'sweets-streak', tone: 'good', priority: 8, title: `${clean + 1} sweet-free days`, body: `Including today. ${DAY[sDay]} is your treat day. Keep going.` });
   }
 
   // 2. Logging nudge
   if (!c.foodToday.length && c.hour >= 11) {
-    tips.push({ id: 'log-food', tone: 'info', priority: 2, title: 'Nothing logged yet today', body: 'Snap a photo or say what you ate — it takes 10 seconds.', action: { label: 'Log a meal', to: '/log?add=1' } });
+    tips.push({ id: 'log-food', tone: 'info', priority: 2, title: 'Nothing logged yet today', body: 'One photo of your plate is enough.', action: { label: 'Log a meal', to: '/?snap=1' } });
   }
 
   // 3. Calories
@@ -89,10 +89,10 @@ export function coachTips(c: CoachInput): Tip[] {
       tone: 'warn',
       priority: 1,
       title: `${over} kcal over today`,
-      body: `Keep anything else light (salad, chaas, dal without rice). A 30-minute brisk walk burns roughly 150–200 kcal at your weight — it helps, but it can't fully cancel a big day.`,
+      body: `Keep anything else light (salad, chaas, dal without rice). A 30-minute brisk walk burns roughly 150–200 kcal at your weight. It helps, but it can't fully cancel a big day.`,
     });
   } else if (c.hour >= 20 && c.kcalTarget - kcal > 700 && c.foodToday.length) {
-    tips.push({ id: 'kcal-under', tone: 'info', priority: 4, title: `${r(c.kcalTarget - kcal)} kcal still left`, body: 'Don’t skip dinner — very low days lead to binges. Have a proper plate with dal or paneer.' });
+    tips.push({ id: 'kcal-under', tone: 'info', priority: 4, title: `${r(c.kcalTarget - kcal)} kcal still left`, body: 'Don’t skip dinner. Very low days lead to binges. Have a proper plate with dal or paneer.' });
   }
 
   // 4. Protein
@@ -106,7 +106,7 @@ export function coachTips(c: CoachInput): Tip[] {
       body: 'Behind for the day. Easy vegetarian fixes: 100 g paneer ≈ 18 g, 50 g dry soya chunks ≈ 25 g, a bowl (200 g) of curd ≈ 6 g, 100 g moong sprouts ≈ 7 g. Protein also cuts evening sugar cravings.',
     });
   } else if (protPct >= 0.9) {
-    tips.push({ id: 'protein-good', tone: 'good', priority: 9, title: 'Protein target nearly hit', body: `${r(protein)} g so far — this protects muscle while you lose fat.` });
+    tips.push({ id: 'protein-good', tone: 'good', priority: 9, title: 'Protein target nearly hit', body: `${r(protein)} g so far. This protects muscle while you lose fat.` });
   }
 
   // 5. Steps
@@ -119,7 +119,7 @@ export function coachTips(c: CoachInput): Tip[] {
 
   // 6. Workout
   if (c.workoutPlanned && !c.workoutDone && c.hour >= 18) {
-    tips.push({ id: 'workout-pending', tone: 'warn', priority: 2, title: `${c.plannedTitle ?? 'Today’s workout'} isn’t done`, body: 'Even 20 minutes counts — change the check-in to 20 min and FitOS will shorten it.', action: { label: 'Start now', to: '/workout' } });
+    tips.push({ id: 'workout-pending', tone: 'warn', priority: 2, title: `${c.plannedTitle ?? 'Today’s workout'} isn’t done`, body: 'Even 20 minutes counts. Tap Change on the Workout page and pick 20.', action: { label: 'Start now', to: '/workout' } });
   }
 
   // 7. Weigh-in
@@ -144,12 +144,12 @@ export function coachTips(c: CoachInput): Tip[] {
     const prev = bc.find((b) => b.date >= addDaysKey(last.date, -30)) ?? bc[0];
     if (prev !== last) {
       const d = last.bodyFatPct! - prev.bodyFatPct!;
-      if (Math.abs(d) >= 0.5) tips.push({ id: 'bodyfat', tone: d < 0 ? 'good' : 'info', priority: 7, title: `Body fat ${d < 0 ? 'down' : 'up'} ${Math.abs(d).toFixed(1)} points`, body: `Watch readings: ${prev.bodyFatPct!.toFixed(1)}% → ${last.bodyFatPct!.toFixed(1)}%. Single readings jump around — trust the monthly direction.` });
+      if (Math.abs(d) >= 0.5) tips.push({ id: 'bodyfat', tone: d < 0 ? 'good' : 'info', priority: 7, title: `Body fat ${d < 0 ? 'down' : 'up'} ${Math.abs(d).toFixed(1)} points`, body: `Watch readings: ${prev.bodyFatPct!.toFixed(1)}% → ${last.bodyFatPct!.toFixed(1)}%. Single readings jump around, so trust the monthly direction.` });
     }
   }
 
   // 11. Daily mobility (squat & sitting cross-legged)
-  tips.push({ id: 'mobility', tone: 'info', priority: 10, title: 'Daily 5-minute mobility', body: 'Hold a deep squat holding a door frame 3 × 30 s, then sit cross-legged against a wall for 2–3 minutes. Do it every day — this is what brings floor-sitting back.' });
+  tips.push({ id: 'mobility', tone: 'info', priority: 10, title: 'Daily 5-minute mobility', body: 'Hold a deep squat holding a door frame 3 × 30 s, then sit cross-legged against a wall for 2–3 minutes. Do it every day. This is what brings floor-sitting back.' });
 
   return tips.sort((a, b) => a.priority - b.priority);
 }

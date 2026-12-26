@@ -53,11 +53,14 @@ export function adherence28(args: {
   schedule: WeeklySchedule;
   sessions: Map<DayKey, SessionRecord[]>;
   checkIns: Map<DayKey, CheckIn>;
+  /** days before the programme began don't count */
+  from?: DayKey;
 }): { pct: number | null; done: number; scheduled: number } {
   let done = 0;
   let scheduled = 0;
   for (let i = 0; i < 28; i++) {
     const d = addDaysKey(args.today, -i);
+    if (args.from && d < args.from) continue;
     const s = args.sessions.get(d) ?? [];
     const isTraining = scheduledDayType(args.schedule, d) !== 'rest';
     if (i === 0 && !s.length) continue;

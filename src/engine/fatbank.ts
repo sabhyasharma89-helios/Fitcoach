@@ -34,6 +34,7 @@ export function burstKcal(met: number, kg: number, minutes: number): number {
 export interface DayInputs {
   date: DayKey;
   eatenKcal: number;
+  /** things eaten that day; cups of tea and coffee don't count, or two chais would pass for a full day of eating */
   foodItems: number;
   steps: number | null;
   watchActiveKcal: number | null;
@@ -144,7 +145,7 @@ export function swapInsights(logs: FoodLog[], today: DayKey, bankRemaining: numb
       id: `swap-${k}`,
       savesPerDay: save,
       title,
-      body: `Saves about ${save} kcal a day. That alone is 1 kg of fat every ${daysToKilo} days — and it finishes your current kilo ${Math.max(1, Math.ceil(bankRemaining / save))} days sooner.${
+      body: `Saves about ${save} kcal a day. That alone is 1 kg of fat every ${daysToKilo} days, and it finishes your current kilo ${Math.max(1, Math.ceil(bankRemaining / save))} days sooner.${
         /tea|chai|coffee/i.test(g.name) ? ' Ask for it without sugar, or switch the extra cups to green tea or lemon water.' : ''
       }`,
     });

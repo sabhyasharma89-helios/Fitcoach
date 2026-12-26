@@ -10,9 +10,13 @@ export const MEAL_SLOTS: { id: Meal; label: string; from: number }[] = [
   { id: 'latenight', label: 'Late night', from: 22.5 },
 ];
 
-const ORDER = new Map(MEAL_SLOTS.map((m, i) => [m.id, i]));
+/** Tea and coffee breaks: any number of cups through the day, kept apart from meals. */
+export const TEA_BREAK: Meal = 'teabreak';
+
+const ORDER = new Map<Meal, number>([...MEAL_SLOTS.map((m, i) => [m.id, i] as const), [TEA_BREAK, MEAL_SLOTS.length]]);
 
 export function mealLabel(id: Meal): string {
+  if (id === TEA_BREAK) return 'Tea and coffee';
   const std = MEAL_SLOTS.find((m) => m.id === id);
   if (std) return std.label;
   const n = /^extra-(\d+)$/.exec(id);
@@ -31,6 +35,11 @@ export function slotForHour(hour: number): Meal {
   for (const m of MEAL_SLOTS) if (hour >= m.from) pick = m.id;
   if (hour < 5) pick = 'latenight';
   return pick;
+}
+
+/** IST clock time, e.g. "1:20 PM". */
+export function clock(at: number): string {
+  return new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).replace(/\s?([ap])\.?m\.?/i, (_, x: string) => ` ${x.toUpperCase()}M`);
 }
 
 export function istHourNow(now = Date.now()): number {

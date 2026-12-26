@@ -13,7 +13,7 @@ export function targetText(p: Pick<PlannedExercise, 'sets' | 'reps' | 'unit' | '
         ? `${p.sets} × ${p.reps[0]}–${p.reps[1]} s`
         : `${p.sets} × ${p.reps[0]}–${p.reps[1]}`;
   if (p.unit === 'minutes') return reps;
-  const load = p.calibration ? ' · calibrate' : p.load != null ? ` · ${p.load} kg${p.perHand ? ' per hand' : ''}` : ' · bodyweight';
+  const load = p.calibration ? ' · find your weight' : p.load != null ? ` · ${p.load} kg${p.perHand ? ' per hand' : ''}` : '';
   return reps + load;
 }
 
@@ -31,7 +31,7 @@ export function ExerciseAnimation({ urls, alt, compact }: { urls: string[]; alt:
       type="button"
       onClick={() => setPaused((p) => !p)}
       aria-label={paused ? `Play ${alt} animation` : `Pause ${alt} animation`}
-      className={`relative block w-full overflow-hidden rounded-xl bg-white ${compact ? 'aspect-[4/3] max-h-40' : 'aspect-[4/3]'}`}
+      className={`relative block w-full overflow-hidden rounded-2xl bg-white ${compact ? 'aspect-[4/3] max-h-40' : 'aspect-[4/3]'}`}
     >
       {urls.map((u, idx) => (
         <img
@@ -42,7 +42,7 @@ export function ExerciseAnimation({ urls, alt, compact }: { urls: string[]; alt:
           className={`absolute inset-0 h-full w-full object-contain ${idx === i ? 'opacity-100' : 'opacity-0'}`}
         />
       ))}
-      {paused && <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-1 text-xs text-white">Paused · tap to play</span>}
+      {paused && <span className="absolute bottom-2 right-2 rounded-full bg-ink/75 px-3 py-1.5 text-sm text-white">Paused · tap to play</span>}
     </button>
   );
 }
@@ -66,7 +66,7 @@ export function ExerciseCard({
   return (
     <div className="space-y-3">
       <ExerciseAnimation urls={ex.imageUrls} alt={ex.name} />
-      {ex.variationNote && <p className="rounded-lg bg-warn/10 p-2 text-sm text-warn">{ex.variationNote}</p>}
+      {ex.variationNote && <p className="rounded-2xl bg-haldi/15 p-3 text-sm">{ex.variationNote}</p>}
       {planned && (
         <div className="grid grid-cols-2 gap-2 text-sm">
           <Info label="Target" value={targetText(planned)} wide />
@@ -76,29 +76,29 @@ export function ExerciseCard({
       )}
       {planned?.note && <p className="text-sm text-muted">{planned.note}</p>}
       <div>
-        <div className="mb-1 text-xs uppercase tracking-wide text-muted">Form cues</div>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <div className="mb-1 font-bold">Remember</div>
+        <ul className="list-disc space-y-1 pl-5 text-[15px]">
           {ex.cues.slice(0, 3).map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
       </div>
       <details open={defaultOpen}>
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-accent">How to do it</summary>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
+        <summary className="min-h-12 cursor-pointer py-3 font-semibold text-accent">How to do it</summary>
+        <ol className="list-decimal space-y-1.5 pl-5 text-[15px]">
           {ex.instructions.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
         </ol>
       </details>
-      <div className="flex flex-wrap gap-1 text-xs">
+      <div className="flex flex-wrap gap-1.5 text-sm">
         {ex.db.primaryMuscles.map((m) => (
-          <span key={m} className="rounded-full bg-accent/15 px-2 py-1 text-accent">
+          <span key={m} className="rounded-full bg-accent-wash px-3 py-1 text-accent">
             {m}
           </span>
         ))}
         {ex.db.secondaryMuscles.map((m) => (
-          <span key={m} className="rounded-full bg-surface-2 px-2 py-1 text-muted">
+          <span key={m} className="rounded-full bg-surface-2 px-3 py-1 text-muted">
             {m}
           </span>
         ))}
@@ -109,7 +109,7 @@ export function ExerciseCard({
             Swap exercise
           </Button>
           <Sheet open={showSwap} onClose={() => setShowSwap(false)} title={`Swap ${ex.name}`}>
-            <p className="mb-3 text-sm text-muted">Same movement pattern, available at {location === 'gym' ? 'the gym' : 'home'}.</p>
+            <p className="mb-3 text-sm text-muted">Works the same muscles, at {location === 'gym' ? 'the gym' : 'home'}.</p>
             <div className="space-y-2">
               {alts.map((a) => {
                 const r = resolveExercise(a.key);
@@ -120,10 +120,10 @@ export function ExerciseCard({
                       onSwap(a.key);
                       setShowSwap(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface-2 p-2 text-left"
+                    className="flex w-full items-center gap-3 press rounded-2xl bg-surface-2 p-2 text-left"
                   >
-                    <img src={r.imageUrls[0]} alt="" className="h-14 w-20 rounded-lg bg-white object-contain" />
-                    <span className="text-sm font-medium">{a.name}</span>
+                    <img src={r.imageUrls[0]} alt="" className="h-14 w-20 rounded-xl bg-white object-contain" />
+                    <span className="font-semibold">{a.name}</span>
                   </button>
                 );
               })}
@@ -137,9 +137,9 @@ export function ExerciseCard({
 
 function Info({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className={`rounded-lg bg-surface-2 p-2 ${wide ? 'col-span-2' : ''}`}>
-      <div className="text-xs text-muted">{label}</div>
-      <div className="num font-medium">{value}</div>
+    <div className={`rounded-2xl bg-surface-2 p-3 ${wide ? 'col-span-2' : ''}`}>
+      <div className="text-sm text-muted">{label}</div>
+      <div className="num font-bold">{value}</div>
     </div>
   );
 }

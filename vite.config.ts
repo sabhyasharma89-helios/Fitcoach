@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
 
 // GitHub Pages serves this repo at https://<owner>.github.io/Fitcoach/.
 // The Android (Capacitor) build loads files from the app bundle, so it needs a relative base.
@@ -11,6 +12,7 @@ const base = isCapacitor ? './' : (process.env.VITE_BASE ?? '/Fitcoach/');
 
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(process.env.FITOS_VERSION_NAME ?? pkg.version) },
   plugins: [
     react(),
     tailwindcss(),
@@ -21,9 +23,9 @@ export default defineConfig({
       manifest: {
         name: 'FitOS',
         short_name: 'FitOS',
-        description: 'Personal weight-management: workouts, food, weight, waist and steps.',
-        theme_color: '#08080a',
-        background_color: '#08080a',
+        description: 'Take a photo of your food and it is logged. Weight, steps and workouts too.',
+        theme_color: '#f6f5f0',
+        background_color: '#f6f5f0',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '.',

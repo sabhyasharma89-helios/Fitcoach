@@ -12,6 +12,8 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
     serviceWorkers: 'block',
+    permissions: ['camera'],
+    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   },
   webServer: {
     command: 'npx vite preview --port 4173 --strictPort',

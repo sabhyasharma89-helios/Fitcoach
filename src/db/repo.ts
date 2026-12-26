@@ -132,13 +132,13 @@ export async function saveWorkout(
         const prev = await database.ladderState.get(p.ladder);
         const r = progressLadder(prev, p.ladder, p, l.sets, plan.date);
         await database.ladderState.put(r.state);
-        if (r.advanced) changes.push(`${p.name}: 3 × ${p.reps[1]} done — next time you move up a step.`);
+        if (r.advanced) changes.push(`${p.name}: 3 × ${p.reps[1]} done, so next time you move up a step.`);
       }
       const prevEx = await database.exerciseState.get(p.key);
       const r = progressExercise(prevEx, p, l.sets, plan.date, { deload });
       if (r.state.load !== prevEx?.load || r.state.failStreak !== prevEx?.failStreak) await database.exerciseState.put(r.state);
       if (r.change === 'increase') changes.push(`${p.name}: next time ${r.state.load} kg${p.perHand ? ' per hand' : ''}.`);
-      if (r.change === 'decrease') changes.push(`${p.name}: missed the bottom of the range twice — next time ${r.state.load} kg.`);
+      if (r.change === 'decrease') changes.push(`${p.name}: missed the bottom of the range twice, so next time ${r.state.load} kg.`);
       if (r.change === 'calibrated' && r.state.load != null) changes.push(`${p.name}: starting load set to ${r.state.load} kg.`);
     }
   });

@@ -7,13 +7,13 @@ import { engineContext, planFor, previewFor } from '../db/repo';
 import { dayStatus, type DayStatus } from '../engine/adherence';
 import type { PlannedSession, SessionRecord } from '../engine/types';
 import { addDaysKey, dayKey, formatDay, rangeKeys, todayKey, weekdayIndex, WEEKDAYS } from '../lib/date';
-import { Button, Card, H1, Sheet, inputCls } from '../components/ui';
+import { Button, Card, PageHead, Sheet, inputCls } from '../components/ui';
 import { targetText } from '../components/ExerciseCard';
 
 const STATUS_STYLE: Record<DayStatus, string> = {
   completed: 'bg-accent text-accent-ink',
-  partial: 'bg-partial/80 text-bg',
-  missed: 'bg-bad/25 text-bad border border-bad/50',
+  partial: 'bg-haldi text-ink',
+  missed: 'bg-bad/12 text-bad',
   rest: 'bg-surface-2 text-muted',
   planned: 'border border-line text-ink',
   today: 'border-2 border-accent text-accent',
@@ -47,18 +47,13 @@ export default function Plan() {
   if (!ctx || !extra) return null;
   const externalDates = new Set(extra.external.map((w) => w.date));
 
-  const status = (d: string) => dayStatus({ date: d, today, schedule: ctx.settings.schedule, sessions: sessionsByDate, checkIns: ctx.checkIns, externalDates });
+  const status = (d: string): DayStatus => d < ctx.settings.programStart && !sessionsByDate.has(d) ? 'rest' : dayStatus({ date: d, today, schedule: ctx.settings.schedule, sessions: sessionsByDate, checkIns: ctx.checkIns, externalDates });
   const lead = weekdayIndex(first);
   const shift = (n: number) => setMonth(format(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + n, 1), 'yyyy-MM'));
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <H1>Plan</H1>
-        <Link to="/library" className="text-sm text-accent">
-          Exercise library
-        </Link>
-      </div>
+      <PageHead title="Calendar" back="/move" />
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <Button variant="ghost" aria-label="Previous month" onClick={() => shift(-1)}>
@@ -101,8 +96,6 @@ export default function Plan() {
         </div>
       </Card>
 
-      <WeekList ctx={ctx} preview={preview} today={today} />
-
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel ? formatDay(sel, 'EEEE d MMMM') : ''}>
         {sel && (
           <DayDetail
@@ -116,27 +109,6 @@ export default function Plan() {
         )}
       </Sheet>
     </div>
-  );
-}
-
-function WeekList({ ctx, preview, today }: { ctx: Awaited<ReturnType<typeof engineContext>>; preview: Map<string, PlannedSession>; today: string }) {
-  const next7 = Array.from({ length: 7 }, (_, i) => addDaysKey(today, i));
-  return (
-    <Card>
-      <h2 className="mb-2 font-semibold">Next 7 days</h2>
-      <ul className="divide-y divide-line">
-        {next7.map((d) => {
-          const p = d === today ? planFor(ctx, today) : preview.get(d);
-          return (
-            <li key={d} className="flex justify-between gap-2 py-2 text-sm">
-              <span className="w-20 shrink-0 text-muted">{d === today ? 'Today' : formatDay(d, 'EEE d')}</span>
-              <span className="flex-1">{p ? (p.kind === 'rest' ? 'Rest / easy walk' : p.title) : '—'}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 text-xs text-muted">Strength sessions follow a rotation: a missed day never stacks up — you simply do the next one.</p>
-    </Card>
   );
 }
 
@@ -184,11 +156,11 @@ function DayDetail({
       {sessions.map((s) => (
         <div key={s.id} className="space-y-3">
           <div>
-            <h3 className="mb-1 text-sm uppercase text-muted">Planned</h3>
+            <h3 className="mb-1 text-sm font-semibold text-muted">Planned</h3>
             <PlanList plan={s.plan} />
           </div>
           <div>
-            <h3 className="mb-1 text-sm uppercase text-muted">Done · {s.durationMin} min</h3>
+            <h3 className="mb-1 text-sm font-semibold text-muted">Done · {s.durationMin} min</h3>
             <ul className="space-y-2 text-sm">
               {s.exercises.map((e) => {
                 const p = s.plan.main.find((m) => m.key === e.key);
@@ -196,7 +168,7 @@ function DayDetail({
                   <li key={e.key}>
                     <div className="font-medium">{p?.name ?? e.key}</div>
                     {e.skipped ? (
-                      <div className="text-muted">Skipped — {e.skipped.reason}</div>
+                      <div className="text-muted">Skipped: {e.skipped.reason}</div>
                     ) : (
                       <div className="num text-muted">
                         {e.sets
@@ -214,7 +186,7 @@ function DayDetail({
       ))}
       {external.length > 0 && (
         <div>
-          <h3 className="mb-1 text-sm uppercase text-muted">Health Connect</h3>
+          <h3 className="mb-1 text-sm font-semibold text-muted">From your watch</h3>
           {external.map((w) => (
             <p key={w.id} className="text-sm">
               {w.type} · {w.durationMin} min{w.kcal ? ` · ${w.kcal} kcal` : ''}
@@ -224,13 +196,13 @@ function DayDetail({
       )}
       {!sessions.length && planned && (
         <div>
-          <h3 className="mb-1 text-sm uppercase text-muted">{date === todayKey() ? 'Today’s plan' : 'Planned (if you train as scheduled)'}</h3>
+          <h3 className="mb-1 text-sm font-semibold text-muted">{date === todayKey() ? 'Today’s plan' : 'Planned (if you train as scheduled)'}</h3>
           <PlanList plan={planned} />
         </div>
       )}
       {status === 'missed' && (
         <div className="space-y-2">
-          <h3 className="text-sm uppercase text-muted">Missed — reason (optional)</h3>
+          <h3 className="text-sm font-semibold text-muted">Missed. Reason, if you like</h3>
           <input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. work travel, unwell" />
           <Button onClick={() => db.missed.put({ date, reason: reason.trim() || undefined })}>Save reason</Button>
         </div>
