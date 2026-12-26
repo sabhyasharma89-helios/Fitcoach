@@ -9,8 +9,8 @@ export function UpdatePrompt() {
   } = useRegisterSW();
   if (!needRefresh) return null;
   return (
-    <div className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-3 shadow-lg">
-      <span className="text-sm">A new version of FitOS is ready.</span>
+    <div className="card fixed inset-x-4 bottom-[calc(7.25rem+var(--bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 p-3 pl-4 shadow-xl">
+      <span className="text-[15px] font-semibold">A new version is ready.</span>
       <div className="flex gap-2">
         <Button variant="ghost" onClick={() => setNeedRefresh(false)}>
           Later

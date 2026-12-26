@@ -351,6 +351,6 @@ describe('session shape', () => {
     const rec: Pick<SessionRecord, 'date' | 'slot' | 'kind' | 'endedAt'> = { date: s.date, slot: s.slot, kind: 'strength', endedAt: 1 };
     expect(nextStrengthSlot([rec])).toBe(1);
     expect(s.warmup[0].key).toBe('wu-easy-cardio');
-    expect(s.notes.join(' ')).toMatch(/RPE/);
+    expect(s.notes.join(' ')).toMatch(/2 or 3 more/);
   });
 });

@@ -129,7 +129,7 @@ export const TEMPLATES: SessionTemplate[] = [
     name: 'Pull B (machines) + Legs B (free weights)',
     location: 'gym',
     kind: 'strength',
-    focus: 'Back and legs — shorter session',
+    focus: 'Back and legs, a shorter session',
     slots: [
       { exercise: 'lat-pulldown', sets: 3, reps: [8, 12], restSec: R.gymCompound },
       { exercise: 'goblet-squat', sets: 3, reps: [8, 12], restSec: R.gymCompound },
@@ -143,7 +143,7 @@ export const TEMPLATES: SessionTemplate[] = [
     name: 'Zone-2 cardio + mobility',
     location: 'gym',
     kind: 'cardio',
-    focus: 'Heart and fat loss — easy, steady effort',
+    focus: 'Heart and fat loss, easy, steady effort',
     slots: [{ exercise: 'incline-treadmill-walk', sets: 1, reps: [35, 45], restSec: 0 }],
   },
   {
@@ -180,7 +180,7 @@ export const TEMPLATES: SessionTemplate[] = [
     name: 'Home Full-body circuit',
     location: 'home',
     kind: 'strength',
-    focus: 'Whole body, low impact — done as a circuit',
+    focus: 'Whole body, low impact, done as a circuit',
     format: 'circuit',
     slots: [
       { ladder: 'squat', sets: 3, reps: [8, 12], restSec: 30 },

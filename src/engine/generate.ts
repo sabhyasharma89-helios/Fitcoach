@@ -109,7 +109,7 @@ function plannedFrom(
     role: ex.kind === 'cardio' ? 'cardio' : ex.kind === 'isolation' ? 'isolation' : 'compound',
     ladder,
     note: calibration
-      ? 'Calibration: first time — find the load you can lift for 10 good reps (RPE 7–8) and log it. That becomes your starting load.'
+      ? 'First time: find a weight you can lift for 10 good reps with 2 or 3 left, and log it. That becomes your starting weight.'
       : undefined,
   };
 }
@@ -333,7 +333,7 @@ export function generateSession(input: GenerateInput): PlannedSession {
     // strength days — and rest days you chose to train on — take the next session in the rotation
     slot = input.slotOverride ?? nextStrengthSlot(input.history, date);
     template = TEMPLATE_BY_KEY[STRENGTH_ROTATION[slot][location]];
-    if (dayType === 'rest') notes.push('Scheduled rest day — you chose to train, so this is the next session in your rotation.');
+    if (dayType === 'rest') notes.push('Rest day, but you chose to train, so this is the next session in your rotation.');
   }
 
   let main = buildMain(template, input);
@@ -345,7 +345,7 @@ export function generateSession(input: GenerateInput): PlannedSession {
     const [lo, hi] = main[0].reps;
     const mins = Math.max(10, Math.min(hi, checkIn.minutes >= 60 ? hi : budget));
     main = [{ ...main[0], reps: [Math.min(lo, mins), mins] }];
-    if (checkIn.feeling === 'tired' || checkIn.feeling === 'sore') notes.push('Keep it truly easy today — nose-breathing pace.');
+    if (checkIn.feeling === 'tired' || checkIn.feeling === 'sore') notes.push('Keep it truly easy today, at a pace where you can breathe through your nose.');
     if (checkIn.feeling === 'pain' && checkIn.painParts.length) {
       main = applyPain(main, checkIn.painParts, location, input, notes);
     }
@@ -356,7 +356,7 @@ export function generateSession(input: GenerateInput): PlannedSession {
     }
     if (reducedVolume) {
       main = reduceVolume(main, 0.8);
-      notes.push(`Welcome back — you missed ${input.missedStreak} training days in a row, so today is at 80 % volume.`);
+      notes.push(`Welcome back. You missed ${input.missedStreak} training days in a row, so today is a little shorter.`);
     }
     if (checkIn.feeling === 'tired') main = applyTired(main, notes);
     if (checkIn.feeling === 'sore') main = applySore(main, checkIn.soreParts, notes);
@@ -381,7 +381,7 @@ export function generateSession(input: GenerateInput): PlannedSession {
   const pain = checkIn.feeling === 'pain' ? checkIn.painParts : [];
   const wu = warmup(checkIn.minutes, location, pain);
   const cd = cooldown(checkIn.minutes, pain);
-  if (template.kind === 'strength') notes.push('Effort guide: finish each set with 2–3 good reps left in the tank (RPE 7–8).');
+  if (template.kind === 'strength') notes.push('Finish each set when you could still do 2 or 3 more.');
 
   return {
     date,

@@ -1,7 +1,7 @@
 {
   "name": "fitos",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "FitOS: single-user personal weight-management app (PWA + Android via Capacitor)",
   "scripts": {
@@ -22,7 +22,9 @@
     "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.7",
     "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/share": "^8.0.4",
     "@capgo/capacitor-health": "^8.12.1",
     "@date-fns/tz": "^1.5.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

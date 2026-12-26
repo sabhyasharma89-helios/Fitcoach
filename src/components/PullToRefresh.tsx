@@ -43,9 +43,9 @@ export function PullToRefresh({ onRefresh, enabled, children }: { onRefresh: () 
   return (
     <>
       {(pull > 0 || busy) && (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center pt-[env(safe-area-inset-top)]" style={{ transform: `translateY(${busy ? 24 : pull / 2}px)` }}>
-          <span className="rounded-full border border-line bg-surface-2 px-3 py-1 text-xs text-muted">
-            {busy ? 'Syncing Health Connect…' : pull >= THRESHOLD ? 'Release to sync' : 'Pull to sync'}
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center pt-[var(--top)]" style={{ transform: `translateY(${busy ? 24 : pull / 2}px)` }}>
+          <span className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
+            {busy ? 'Updating from Samsung Health…' : pull >= THRESHOLD ? 'Let go to update' : 'Pull to update'}
           </span>
         </div>
       )}

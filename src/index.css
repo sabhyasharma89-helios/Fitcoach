@@ -1,23 +1,33 @@
 @import 'tailwindcss';
 
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* Cult.fit-inspired: near-black canvas, bold type, warm pink→orange energy gradient. */
+/*
+ * FitOS look: warm paper, white cards, one leaf green for anything you press, haldi yellow for the kilo bar only.
+ * The food photos are the colour on the page. One light theme, whatever the phone is set to.
+ */
 @theme {
-  --color-bg: #08080a;
-  --color-surface: #141418;
-  --color-surface-2: #1e1e24;
-  --color-line: #2a2a32;
-  --color-ink: #ffffff;
-  --color-muted: #9c9ca8;
-  --color-accent: #ff3d6e;
-  --color-accent-2: #ff8a3d;
+  --color-bg: #f6f5f0;
+  --color-surface: #ffffff;
+  --color-surface-2: #efede6;
+  --color-line: #e3e0d6;
+  --color-ink: #1b1d1a;
+  --color-muted: #5f625a;
+  --color-accent: #1e6b45;
+  --color-accent-wash: #e4efe8;
   --color-accent-ink: #ffffff;
-  --color-good: #2ee59d;
-  --color-warn: #ffc542;
-  --color-bad: #ff5c5c;
-  --color-partial: #5b9dff;
+  --color-haldi: #e2a21c;
+  --color-good: #1e6b45;
+  --color-warn: #8a5800;
+  --color-bad: #a83a27;
+  --color-partial: #2c67a8;
   --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: only light;
+  --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --spring: cubic-bezier(0.2, 1.4, 0.4, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html,
@@ -30,30 +40,36 @@ body {
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.008em;
+  word-spacing: 0.1em;
 }
 input,
 select,
 textarea {
   font-size: 16px; /* prevents zoom on focus in mobile browsers */
 }
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: 2px;
+}
 .num {
   font-variant-numeric: tabular-nums;
 }
-.grad {
-  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
+.card {
+  background: var(--color-surface);
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 1px 0 0 var(--color-line);
 }
-.grad-text {
-  background-image: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* everything you can press dips at once and springs back */
+.press {
+  transition: transform 0.28s var(--spring);
+  touch-action: manipulation;
 }
-.hero-glow {
-  background:
-    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent 60%),
-    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--color-accent-2) 30%, transparent), transparent 60%),
-    var(--color-surface);
+.press:active {
+  transform: scale(0.96);
+  transition-duration: 0.05s;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -61,27 +77,98 @@ textarea {
 .no-scrollbar {
   scrollbar-width: none;
 }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.42s var(--ease) both;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sheet-up {
+  animation: sheet-up 0.34s var(--ease);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.fade {
+  animation: fade 0.2s ease-out;
+}
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+.sweep {
+  animation: sweep 1.5s ease-in-out infinite;
+}
+/* the reader's light passing over the photo */
+@keyframes scan {
+  0%,
+  100% {
+    top: 0%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+.scan::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 12%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.75), transparent);
+  animation: scan 1.8s ease-in-out infinite;
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tick path {
+  stroke-dasharray: 24;
+  animation: tick 0.35s 0.12s var(--ease) both;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.5);
+  }
+}
+.pop {
+  animation: pop 0.4s var(--spring);
+}
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 60%, transparent); }
-  100% { box-shadow: 0 0 0 22px transparent; }
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 50%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 22px transparent;
+  }
 }
 .mic-live {
   animation: pulse-ring 1.2s ease-out infinite;
 }
-
-/* Light theme (dark is the default). Chosen in More › Appearance. */
-:root[data-theme='light'] {
-  --color-bg: #f4f4f6;
-  --color-surface: #ffffff;
-  --color-surface-2: #ececf0;
-  --color-line: #dcdce2;
-  --color-ink: #0c0c10;
-  --color-muted: #5f5f6b;
-  --color-accent: #e8285a;
-  --color-accent-2: #f2721c;
-  --color-accent-ink: #ffffff;
-  --color-good: #0f9f68;
-  --color-warn: #b7791f;
-  --color-bad: #d92d2d;
-  --color-partial: #2563eb;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

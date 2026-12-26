@@ -33,7 +33,20 @@ export interface Settings {
   sweetsCap?: number;
   /** day the 1-kg fat bank started counting */
   fatBankStart?: DayKey | null;
+  /** what he eats, so a photo is never read as something he doesn't eat */
+  diet?: Diet;
+  /** how he takes his tea and coffee (one tap logs one cup of this) */
+  cups?: { chai: Cup; coffee: Cup };
+  /** his last few corrections of photo readings; sent with the next photo so it learns his portions */
+  corrections?: string[];
 }
+
+export type Diet = 'veg' | 'egg' | 'all';
+export interface Cup {
+  milkMl: number;
+  sugarTsp: number;
+}
+export const DEFAULT_CUPS: { chai: Cup; coffee: Cup } = { chai: { milkMl: 75, sugarTsp: 1 }, coffee: { milkMl: 75, sugarTsp: 1 } };
 
 /** A quick at-home burst (squats, plank, jumping jacks…) logged from the home screen. */
 export interface MicroWorkout {
@@ -107,6 +120,61 @@ export interface FoodLog extends Nutrients {
   at: number;
   /** sweets / sugary drink (for the Sunday-only sweets rule) */
   sweet?: boolean;
+  /** the photo or note this came from */
+  captureId?: number;
+}
+
+/**
+ * waiting: saved on the phone, to be read (now, or when there is internet)
+ * reading: being read right now
+ * saved:   read, and the entries are in the log
+ * confirm: read, but the value looks unlikely (e.g. weight 9 kg off), so one tap is needed
+ * failed:  could not be read; the photo is kept
+ */
+export type CaptureStatus = 'waiting' | 'reading' | 'saved' | 'confirm' | 'failed';
+export type CaptureKind = 'meal' | 'water' | 'weight' | 'body' | 'waist' | 'steps' | 'workout' | 'nothing';
+
+export interface Reading {
+  waterMl?: number | null;
+  weightKg?: number | null;
+  bodyFatPct?: number | null;
+  muscleKg?: number | null;
+  waistCm?: number | null;
+  steps?: number | null;
+  activity?: string | null;
+  minutes?: number | null;
+  activityKcal?: number | null;
+}
+
+/** One photo (or one spoken/typed note) on its way into the log. Written before anything else happens, so it can't be lost. */
+export interface Capture {
+  id?: number;
+  date: DayKey;
+  /** when it was eaten (the photo's own time for a gallery picture) */
+  at: number;
+  createdAt: number;
+  meal: Meal;
+  /** JPEG data URL; reduced to a small picture a few days after it has been read, removed after 60 days */
+  image: string | null;
+  small?: boolean;
+  /** typed or spoken words, when there is no photo */
+  text: string | null;
+  /** what he said was wrong with the reading */
+  fix?: string | null;
+  status: CaptureStatus;
+  attempts: number;
+  nextTryAt: number;
+  error?: { code: string; message: string } | null;
+  kind?: CaptureKind;
+  title?: string | null;
+  note?: string | null;
+  /** the reader itself said it was unsure */
+  unsure?: boolean;
+  reading?: Reading | null;
+  model?: string | null;
+  savedAt?: number;
+  /** rows this capture replaced, so Undo can put them back */
+  before?: { table: string; key: string | number; row: unknown | null }[];
 }
 export interface CustomFood {
   id: string;
@@ -159,6 +227,7 @@ export class FitDB extends Dexie {
   activeEnergy!: EntityTable<ActiveEnergy, 'date'>;
   bodyComp!: EntityTable<BodyComp, 'date'>;
   microWorkouts!: EntityTable<MicroWorkout, 'id'>;
+  captures!: EntityTable<Capture, 'id'>;
 
   constructor(name = 'fitos') {
     super(name);
@@ -202,12 +271,14 @@ export class FitDB extends Dexie {
             if (l.id === 'squat' && l.level >= 1) l.level -= 1;
           });
       });
+    // v3 (one-photo logging) only adds a table. No existing row is read or rewritten.
+    this.version(3).stores({ captures: '++id, date, status' });
   }
 }
 
 export const db = new FitDB();
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const TABLES = [
   'settings',
   'checkIns',
@@ -226,6 +297,7 @@ export const TABLES = [
   'activeEnergy',
   'bodyComp',
   'microWorkouts',
+  'captures',
 ] as const;
 
 function todayIST(): DayKey {

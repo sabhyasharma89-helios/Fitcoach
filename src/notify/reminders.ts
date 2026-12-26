@@ -19,12 +19,12 @@ export interface PlannedReminder {
 }
 
 const MEAL_TEXT: Record<string, string> = {
-  breakfast: 'What did you have for breakfast? Snap it or say it.',
-  midmorning: 'Mid-morning snack? Log it in a tap.',
-  lunch: 'Lunch time — take a quick photo of your plate.',
-  snacks: 'Evening snack check — chai, biscuits, namkeen? Log it.',
-  dinner: 'Log dinner while you remember it.',
-  latenight: 'Anything late at night? Log it honestly.',
+  breakfast: 'Take a photo of your breakfast and press Upload.',
+  midmorning: 'Mid-morning snack? One photo is enough.',
+  lunch: 'Take a photo of your lunch and press Upload.',
+  snacks: 'Anything with your evening tea? One photo is enough.',
+  dinner: 'Take a photo of dinner and press Upload.',
+  latenight: 'Anything late at night? One photo is enough.',
 };
 
 function istDate(day: DayKey, hhmm: string): Date {
@@ -54,11 +54,11 @@ export function planReminders(args: {
     for (const [slot, time] of Object.entries(r.meals)) {
       n++;
       if (!time || (isToday && args.mealsLoggedToday.has(slot))) continue;
-      out.push({ id: base + n, at: istDate(day, time), title: `${mealLabel(slot)} 🍽️`, body: MEAL_TEXT[slot] ?? 'Log your meal.', route: `/log?add=1&meal=${slot}` });
+      out.push({ id: base + n, at: istDate(day, time), title: mealLabel(slot), body: MEAL_TEXT[slot] ?? 'Log your meal.', route: `/?snap=1` });
     }
-    if (r.weighIn && !(isToday && args.weighedToday)) out.push({ id: base + 50, at: istDate(day, r.weighIn), title: 'Morning weigh-in ⚖️', body: 'Step on the scale (or the watch body scan) before breakfast.', route: '/log?tab=body' });
+    if (r.weighIn && !(isToday && args.weighedToday)) out.push({ id: base + 50, at: istDate(day, r.weighIn), title: 'Morning weigh-in', body: 'Step on the scale and take a photo of the number.', route: '/?snap=1' });
     if (r.workout && args.trainingDay(day) && !(isToday && args.workoutDoneToday))
-      out.push({ id: base + 60, at: istDate(day, r.workout), title: 'Workout time 💪', body: 'Your session is ready. Even 20 minutes counts.', route: '/' });
+      out.push({ id: base + 60, at: istDate(day, r.workout), title: 'Workout', body: 'Your session is ready. Even 20 minutes counts.', route: '/' });
   }
   return out.filter((x) => x.at.getTime() > args.now + 30_000);
 }
@@ -106,8 +106,9 @@ export async function rescheduleReminders(): Promise<void> {
           if (route) window.location.hash = `#${route}`;
         });
       }
-      const pending = await LocalNotifications.getPending();
-      if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      // ids from 5000 up are "saved" notices from photo reading, not reminders
+      const pending = (await LocalNotifications.getPending()).notifications.filter((n) => n.id < 5000);
+      if (pending.length) await LocalNotifications.cancel({ notifications: pending.map((n) => ({ id: n.id })) });
       if (plan.length)
         await LocalNotifications.schedule({
           notifications: plan.map((p) => ({ id: p.id, title: p.title, body: p.body, schedule: { at: p.at, allowWhileIdle: true }, channelId: 'reminders', extra: { route: p.route } })),

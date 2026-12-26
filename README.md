@@ -1,6 +1,6 @@
 # FitOS
 
-A personal weight-management app: gym and home workouts, food, body weight, waist, steps and adherence — built for one person, with all data kept on the phone.
+Take a photo of your plate, press **Upload**, and the meal is logged. Weight, steps and workouts come along the same way. Built for one person, with the data kept on the phone.
 
 - **Live app (PWA):** https://sabhyasharma89-helios.github.io/Fitcoach/
 - **Android app (APK, reads Samsung Health steps via Health Connect):** [Releases](https://github.com/sabhyasharma89-helios/Fitcoach/releases)
@@ -16,7 +16,7 @@ A personal weight-management app: gym and home workouts, food, body weight, wais
 2. Tap **⋮ › Add to home screen › Install** (in Samsung Internet: **☰ › Add page to › Home screen**).
 3. Open FitOS from the home screen. It works offline, including all exercise pictures.
 
-The web version cannot read Health Connect (no website can). Use it with typed-in steps or the Samsung Health CSV import (Log › Steps), or install the Android app below for automatic steps.
+The web version cannot read Health Connect (no website can). Use it with typed-in steps (Progress › Steps) or a Samsung Health steps file (Settings › Samsung Health), or install the Android app below for automatic steps.
 
 ## 2. Install the Android app (Samsung Galaxy S25 Ultra)
 
@@ -28,7 +28,7 @@ The APK is built automatically by GitHub and attached to a release.
 3. Open the downloaded APK (from the Chrome download notification, or *My Files › Downloads*). When Android asks, allow **Install unknown apps** for that app (Chrome or My Files), then tap **Install**.
 4. **Turn Auto Blocker back On** (*Settings › Security and privacy › Auto Blocker*). The installed app keeps working.
 
-Updating: install a newer APK the same way. Every FitOS APK is signed with the same key, so it installs **over** the old one and **keeps your data**. (Uninstalling deletes the app's data — export a backup first: More › Backup.)
+Updating: install a newer APK the same way. Every FitOS APK is signed with the same key, so it installs **over** the old one and **keeps your data**. (Uninstalling deletes the app's data — save a backup first: Settings › Backup.)
 
 ## 3. One-time Samsung Health → Health Connect setup
 
@@ -41,21 +41,28 @@ Health Connect is built into Android 14 and later (your S25 Ultra runs Android 1
 
 **In FitOS (Android app)**
 
-3. More › **Samsung Health · Health Connect › Connect Health Connect** → Health Connect opens → allow **Steps, Weight, Exercise, Active calories burned** for FitOS.
+3. Settings › **Samsung Health › Connect** → Health Connect opens → allow everything FitOS asks for.
 4. To check or change this later: *Settings › Security and privacy › More privacy settings › Health Connect › App permissions › FitOS*. (Samsung renames menus between One UI versions — if you can't find it, type **Health Connect** in the Settings search bar.)
 
-FitOS syncs today plus the last 30 days when it opens, when you return to it, and when you **pull down** on any screen. Steps appear on Today within one refresh. Weights you type yourself are never overwritten by Health Connect.
+FitOS syncs today plus the last 30 days when it opens, when you return to it, and when you **pull down** on a page. Steps appear on Today within one refresh. Weights you type yourself are never overwritten by Health Connect.
 
-## 4. Using FitOS
+## 4. Photo reading: one-time setup
 
-- **Today** — the daily check-in: where you're training (Gym / Home / Travelling / Rest day), time available (20 / 30 / 45 / 60+ min) and how you feel (Fresh / Normal / Tired / Sore / Pain + body part). FitOS builds the exact session: order, sets × reps × load, rest, warm-up and cool-down. Skip the check-in and it uses your weekly schedule. The dashboard shows today's session, steps ring, calories and protein left, weight trend, streak and next session.
-- **Workout** — tick each set (load, reps, RPE); the rest timer starts by itself and buzzes when it ends. Swap or skip (with a reason) any exercise; tap *How to* for pictures and steps. Load goes up when every set hits the top of the rep range at RPE 8 or less.
-- **Plan** — month calendar (green done, blue partial, red missed, grey rest, outlined planned). Tap a day for what was planned vs done, or the exact plan for future days.
-- **Log** — food (search 260 Indian foods and staples, scan barcodes, custom foods, saved meals, copy yesterday, water), weight and waist, steps.
-- **Progress** — weight with 7-day trend, weekly rate and projected goal date; waist with the 90 cm risk line; steps; streak, 4-week adherence, missed days with reasons, weekly sets per muscle group.
-- **More** — profile, activity level and targets, weekly schedule, Health Connect, light/dark theme, backup/restore, About.
+Photos are read by Google's Gemini with your own key: Settings › **Photo reading**, open aistudio.google.com/apikey, create a key, paste it, Save. The key stays on the phone and is never part of a backup.
 
-**Back up every couple of weeks** (More › Backup › Export) — the data lives only on your phone. FitOS reminds you after 14 days.
+- The free tier is enough for normal use. On it, Google may use the photos to improve its products and people may review them. With billing turned on for the key, it says it doesn't.
+- Calories from a photo are an estimate. Large portions, oil and ghee are the hardest to see. Fix anything that looks wrong; the last few corrections go along with the next photo.
+
+## 5. Using FitOS
+
+- **Green camera button**: take the photo, press **Upload**, done. The photo is saved on the phone first, then read. No internet, or Google is busy? It waits and finishes by itself. The same button reads a glass of water, the weighing scale, a tape measure, the watch's body scan, a steps screen or a gym machine's display.
+- **Gallery** takes several photos at once and uses each photo's own time. **Say or type** is there for when there's no photo.
+- **Today**: what you've eaten, protein and steps, one tap for chai, coffee or water, today's workout, the 1-kg bar. Tap an entry to change a count, say what was wrong, or delete it.
+- **Progress**: weight, food, body fat, waist, steps, workouts. The + on each lets you type or remove a number.
+- **Workout** (from Today): Start goes straight into the exercises. Change the place, minutes or how you feel only when it's different from usual. The calendar and all exercises are there too.
+- **Settings**: photo reading, what you eat, how you take your chai, goal, weekly training, Samsung Health, reminders, backup.
+
+**Save a backup every couple of weeks** (Settings › Backup). FitOS reminds you after 14 days.
 
 ### Default weekly template
 
@@ -71,7 +78,7 @@ FitOS syncs today plus the last 30 days when it opens, when you return to it, an
 
 Strength sessions run as a **sequence**: a missed day never stacks up — you simply do the next one. Three or more missed days in a row → the next session is at 80 % volume. Every 6th week is a deload.
 
-## 5. Data sources and credits
+## 6. Data sources and credits
 
 - Exercise pictures and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense).
 - Foods: Indian Nutrient Databank (INDB, Jaacks et al.) built on ICMR-NIN **IFCT 2017**; IFCT 2017 raw foods; UK CoFID 2021; USDA FoodData Central. Every item shows its source. Packaged foods: [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
@@ -103,6 +110,6 @@ python3 -I scripts/foods/build_foods.py <INDB repo dir> <ifct compositions index
 ### CI
 
 - `.github/workflows/deploy.yml` — on every PR and push to `main`: lint, unit tests, build, Playwright smoke test; on `main` it deploys to GitHub Pages with `actions/deploy-pages`. (If the first deploy says Pages isn't enabled: *Settings › Pages › Source: GitHub Actions*.)
-- `.github/workflows/android.yml` — on a `v*` tag, a manual run, or a commit message containing `[apk]`: builds the debug APK (JDK 21, Gradle) and attaches it to a GitHub Release.
+- `.github/workflows/android.yml` — on a `v*` tag, a manual run, or a commit message containing `[apk]`: builds the debug APK (JDK 21, Gradle) as a workflow artifact. Only a tag, or a manual run on `main`, also makes a GitHub Release.
 
-Layout: `src/engine/` (pure, unit-tested plan logic), `src/data/` (exercise catalog, foods), `src/db/` (Dexie schema, backup), `src/pages/`, `src/health/` (Health Connect), `android/` (Capacitor project).
+Layout: `src/capture/` (photo or note → queue → log), `src/ai/` (the reader), `src/engine/` (pure, unit-tested plan logic), `src/data/` (exercise catalog, foods), `src/db/` (Dexie schema, backup), `src/pages/`, `src/health/` (Health Connect), `android/` (Capacitor project).
