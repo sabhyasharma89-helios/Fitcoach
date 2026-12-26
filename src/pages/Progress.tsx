@@ -204,7 +204,7 @@ export default function Progress() {
       <Card>
         <Top label="Workouts, last 4 weeks" value={adh.pct != null ? `${adh.pct}` : '—'} unit="% done" />
         <p className="num mt-1 text-sm text-muted">
-          {adh.done} of {adh.scheduled} planned days{streak > 0 ? ` · ${streak} in a row` : ''}
+          {adh.scheduled ? `${adh.done} of ${adh.scheduled} planned days${streak > 0 ? ` · ${streak} in a row` : ''}` : 'Shows up after your first planned day.'}
         </p>
         {vol.length > 0 && (
           <ul className="mt-3 space-y-2 text-sm">

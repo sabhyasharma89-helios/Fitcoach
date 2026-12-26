@@ -182,7 +182,7 @@ function Logger({
             <div className="text-sm font-semibold text-muted">
               {doneSets} of {totalSets} sets{plan.format === 'superset' ? ', in pairs' : plan.format === 'circuit' ? ', as a circuit' : ''}
             </div>
-            <h1 className="truncate text-2xl font-extrabold">{plan.title}</h1>
+            <h1 className="text-xl font-extrabold leading-tight">{plan.title}</h1>
           </div>
           <div className="num rounded-2xl bg-surface px-3 py-1.5 text-2xl font-extrabold" aria-label="Session time">
             {fmtClock(elapsed)}
